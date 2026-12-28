@@ -249,8 +249,51 @@ function parseServers(csvText, config) {
     return (a.pingMs ?? 9999) - (b.pingMs ?? 9999);
   });
 
+  // Diverse country selection (round-robin across countries so one country
+  // like Japan doesn't crowd out Thailand, Hong Kong, Indonesia, Canada, etc.)
+  const maxPerCountry = 6;
+  const byCountry = new Map();
+  const pinnedList = [];
+  for (const s of servers) {
+    if (s.pinned) {
+      pinnedList.push(s);
+      continue;
+    }
+    const key = s.countryShort || 'XX';
+    if (!byCountry.has(key)) byCountry.set(key, []);
+    byCountry.get(key).push(s);
+  }
+
+  const diverse = [...pinnedList];
+  const countryQueues = Array.from(byCountry.values());
+  let round = 0;
+  while (diverse.length < config.maxServers && round < maxPerCountry) {
+    let addedInRound = 0;
+    for (const queue of countryQueues) {
+      if (diverse.length >= config.maxServers) break;
+      if (round < queue.length) {
+        diverse.push(queue[round]);
+        addedInRound++;
+      }
+    }
+    if (addedInRound === 0) break;
+    round++;
+  }
+
+  // If still below maxServers (e.g. few countries online), fill with best remaining
+  if (diverse.length < config.maxServers) {
+    const usedIds = new Set(diverse.map((s) => s.id));
+    for (const s of servers) {
+      if (diverse.length >= config.maxServers) break;
+      if (!usedIds.has(s.id)) {
+        diverse.push(s);
+        usedIds.add(s.id);
+      }
+    }
+  }
+
   // Drop internal rankScore field before saving
-  const selected = servers.slice(0, config.maxServers).map(({ rankScore, ...rest }) => rest);
+  const selected = diverse.slice(0, config.maxServers).map(({ rankScore, ...rest }) => rest);
 
   return {
     totalCandidates: servers.length,

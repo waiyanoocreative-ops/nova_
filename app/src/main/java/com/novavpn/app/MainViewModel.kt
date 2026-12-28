@@ -12,6 +12,7 @@ import com.novavpn.app.data.VpnServer
 import com.novavpn.app.vpn.VpnConnectionOptions
 import com.novavpn.app.vpn.VpnState
 import com.novavpn.app.vpn.VpnStatus
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -45,7 +46,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
 
     private var userWantsConnected = false
-    private var autoReconnectAttempted = false
+    private var failoverQueue: List<VpnServer> = emptyList()
+    private var failoverIndex = 0
+    private var connectWatchdogJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -60,25 +63,35 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         viewModelScope.launch {
             vpnEngine.status.collect { status ->
-                _uiState.update { it.copy(vpnStatus = status) }
-                if (status.state == VpnState.CONNECTED) {
-                    autoReconnectAttempted = false
-                } else if (
-                    status.state == VpnState.ERROR &&
-                    userWantsConnected &&
-                    !autoReconnectAttempted &&
-                    _uiState.value.settings.autoReconnect
-                ) {
-                    autoReconnectAttempted = true
-                    val retryTarget = _uiState.value.selectedServer
-                    if (retryTarget != null) {
-                        viewModelScope.launch {
-                            delay(3000L)
-                            if (userWantsConnected && _uiState.value.vpnStatus.state == VpnState.ERROR) {
-                                connectToServer(retryTarget)
-                            }
+                _uiState.update { prev ->
+                    val displayMsg = if (
+                        userWantsConnected &&
+                        failoverQueue.size > 1 &&
+                        status.state == VpnState.CONNECTING
+                    ) {
+                        val srv = status.activeServer ?: failoverQueue.getOrNull(failoverIndex)
+                        val name = srv?.countryLong ?: "server"
+                        "Trying $name (${failoverIndex + 1}/${failoverQueue.size})…"
+                    } else {
+                        status.message
+                    }
+                    prev.copy(vpnStatus = status.copy(message = displayMsg))
+                }
+
+                when (status.state) {
+                    VpnState.CONNECTED -> {
+                        connectWatchdogJob?.cancel()
+                        connectWatchdogJob = null
+                        status.activeServer?.let { connectedSrv ->
+                            _uiState.update { it.copy(selectedServer = connectedSrv) }
                         }
                     }
+                    VpnState.ERROR -> {
+                        if (userWantsConnected) {
+                            tryNextFailoverServer()
+                        }
+                    }
+                    else -> Unit
                 }
             }
         }
@@ -87,7 +100,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun loadStartupData() {
         viewModelScope.launch {
-            // 1. Instant local/seed display for fast startup
             val initial = repository.loadInitialServers()
             _uiState.update { current ->
                 current.copy(
@@ -97,7 +109,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     selectedServer = resolveSelectedServer(initial.servers, current.settings)
                 )
             }
-            // 2. Fetch remote config + latest servers in background
             val config = repository.fetchAppConfig()
             adManager.updateConfig(config.ads)
             _uiState.update { it.copy(appConfig = config) }
@@ -140,11 +151,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _uiState.update { it.copy(isPinging = true) }
             val results = PingHelper.measureAll(currentServers)
             val updated = currentServers.map { srv ->
-                if (results.containsKey(srv.id)) {
-                    srv.copy(pingMs = results[srv.id])
-                } else {
-                    srv
-                }
+                if (results.containsKey(srv.id)) srv.copy(pingMs = results[srv.id]) else srv
             }.sortedWith(
                 compareByDescending<VpnServer> { it.pinned }
                     .thenBy { it.pingMs ?: Int.MAX_VALUE }
@@ -166,9 +173,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun selectServer(server: VpnServer) {
-        viewModelScope.launch {
-            prefs.setSelectedServerId(server.id)
-        }
+        viewModelScope.launch { prefs.setSelectedServerId(server.id) }
         _uiState.update { it.copy(selectedServer = server) }
     }
 
@@ -178,16 +183,93 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
         viewModelScope.launch {
             if (currentVpn == VpnState.CONNECTED || currentVpn == VpnState.CONNECTING) {
-                userWantsConnected = false
-                autoReconnectAttempted = false
+                cancelConnectionAttempt()
                 vpnEngine.disconnect()
             } else {
                 val target = _uiState.value.selectedServer ?: return@launch
                 userWantsConnected = true
-                autoReconnectAttempted = false
-                connectToServer(target)
+                failoverQueue = buildFailoverQueue(target, _uiState.value.servers)
+                failoverIndex = 0
+                attemptCurrentCandidate()
             }
         }
+    }
+
+    private fun buildFailoverQueue(primary: VpnServer, all: List<VpnServer>): List<VpnServer> {
+        val candidates = mutableListOf(primary)
+        val usedIds = mutableSetOf(primary.id)
+        val usedCountries = mutableSetOf(primary.countryShort)
+
+        // First prefer backup servers from different countries for maximum reachability
+        for (srv in all) {
+            if (candidates.size >= MAX_FAILOVER_SERVERS) break
+            if (srv.ovpnBase64.isNotBlank() && srv.id !in usedIds && srv.countryShort !in usedCountries) {
+                candidates.add(srv)
+                usedIds.add(srv.id)
+                usedCountries.add(srv.countryShort)
+            }
+        }
+        // Fill remaining slots with fastest other servers
+        for (srv in all) {
+            if (candidates.size >= MAX_FAILOVER_SERVERS) break
+            if (srv.ovpnBase64.isNotBlank() && srv.id !in usedIds) {
+                candidates.add(srv)
+                usedIds.add(srv.id)
+            }
+        }
+        return candidates
+    }
+
+    private suspend fun attemptCurrentCandidate() {
+        val candidate = failoverQueue.getOrNull(failoverIndex) ?: run {
+            cancelConnectionAttempt()
+            return
+        }
+        connectWatchdogJob?.cancel()
+        _uiState.update { it.copy(selectedServer = candidate) }
+        connectToServer(candidate)
+
+        // Fail fast if a server hangs on "Connecting..." longer than 10 seconds
+        connectWatchdogJob = viewModelScope.launch {
+            delay(CONNECT_TIMEOUT_MS)
+            if (userWantsConnected && _uiState.value.vpnStatus.state != VpnState.CONNECTED) {
+                tryNextFailoverServer()
+            }
+        }
+    }
+
+    private fun tryNextFailoverServer() {
+        connectWatchdogJob?.cancel()
+        connectWatchdogJob = null
+        if (!userWantsConnected) return
+
+        val nextIdx = failoverIndex + 1
+        if (nextIdx >= failoverQueue.size) {
+            userWantsConnected = false
+            viewModelScope.launch {
+                vpnEngine.disconnect()
+                _uiState.update {
+                    it.copy(
+                        vpnStatus = VpnStatus(
+                            state = VpnState.ERROR,
+                            message = "Could not connect. Try tapping Ping or another server."
+                        )
+                    )
+                }
+            }
+            return
+        }
+
+        failoverIndex = nextIdx
+        viewModelScope.launch {
+            attemptCurrentCandidate()
+        }
+    }
+
+    private fun cancelConnectionAttempt() {
+        userWantsConnected = false
+        connectWatchdogJob?.cancel()
+        connectWatchdogJob = null
     }
 
     private suspend fun connectToServer(target: VpnServer) {
@@ -242,5 +324,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         } else {
             servers.first()
         }
+    }
+
+    companion object {
+        private const val MAX_FAILOVER_SERVERS = 5
+        private const val CONNECT_TIMEOUT_MS = 10_000L
     }
 }

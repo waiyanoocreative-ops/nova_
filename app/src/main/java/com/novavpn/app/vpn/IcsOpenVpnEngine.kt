@@ -3,10 +3,11 @@ package com.novavpn.app.vpn
 import android.content.Context
 import android.content.Intent
 import android.util.Base64
+import android.util.Log
 import com.novavpn.app.data.VpnServer
-import de.blinkt.openvpn.VpnProfile
 import de.blinkt.openvpn.core.ConfigParser
 import de.blinkt.openvpn.core.ConnectionStatus
+import de.blinkt.openvpn.core.LogItem
 import de.blinkt.openvpn.core.OpenVPNService
 import de.blinkt.openvpn.core.ProfileManager
 import de.blinkt.openvpn.core.VPNLaunchHelper
@@ -21,14 +22,14 @@ import java.io.StringReader
 import java.util.HashSet
 
 /**
- * Real OpenVPN engine backed by open-source `ics-openvpn` (`vpnLib` module).
+ * Real OpenVPN engine backed by open-source `ics-openvpn` (`vpnLib` v0.7.69).
  *
- * Supports:
- * - VPN Gate OpenVPN base64 profiles with `vpn` / `vpn` credentials
- * - Legacy cipher compatibility (`AES-128-CBC` / `data-ciphers-fallback`)
- * - Custom DNS override (Cloudflare / Google / Quad9)
- * - LAN Bypass and Split Tunneling (disallowed/bypassed app packages)
- * - Live connection state and upload/download traffic counters
+ * Configured specifically for reliable VPN Gate connectivity on OpenVPN 2.6 / OpenSSL 3:
+ * - `mCompatMode = 20400` (`compat-mode 2.4.0`)
+ * - `mUseLegacyProvider = true`
+ * - `mTlSCertProfile = "insecure"` (needed for older VPN Gate RSA/SHA1 certs)
+ * - `data-ciphers-fallback AES-128-CBC`
+ * - Short connect timeouts so dead servers fail fast instead of hanging forever
  */
 class IcsOpenVpnEngine(private val appContext: Context) : VpnEngine {
 
@@ -45,6 +46,15 @@ class IcsOpenVpnEngine(private val appContext: Context) : VpnEngine {
 
     private var lastByteUpdateMs: Long = 0L
 
+    private val logListener = LibVpnStatus.LogListener { item: LogItem? ->
+        if (item != null) {
+            val text = item.getString(appContext)
+            if (!text.isNullOrBlank()) {
+                Log.i(TAG, text)
+            }
+        }
+    }
+
     private val stateListener = object : LibVpnStatus.StateListener {
         override fun updateState(
             state: String?,
@@ -53,6 +63,7 @@ class IcsOpenVpnEngine(private val appContext: Context) : VpnEngine {
             level: ConnectionStatus?,
             intent: Intent?
         ) {
+            Log.i(TAG, "STATE=$state LEVEL=$level MSG=$logmessage")
             val mapped = when (level) {
                 ConnectionStatus.LEVEL_CONNECTED -> VpnState.CONNECTED
                 ConnectionStatus.LEVEL_CONNECTING_NO_SERVER_REPLY_YET,
@@ -74,18 +85,18 @@ class IcsOpenVpnEngine(private val appContext: Context) : VpnEngine {
                 lastByteUpdateMs = 0L
             }
 
+            val serverLabel = currentServer?.countryLong
             val friendlyMsg = when (level) {
                 ConnectionStatus.LEVEL_CONNECTED ->
-                    currentServer?.let { "Connected to ${it.countryLong} (${it.protocolLabel})" }
-                        ?: "Secure tunnel active"
+                    if (serverLabel != null) "Connected to $serverLabel" else "Secure tunnel active"
                 ConnectionStatus.LEVEL_CONNECTING_NO_SERVER_REPLY_YET ->
-                    "Waiting for server reply…"
+                    if (serverLabel != null) "Connecting to $serverLabel…" else "Waiting for server…"
                 ConnectionStatus.LEVEL_CONNECTING_SERVER_REPLIED ->
-                    "Server replied, authenticating…"
+                    if (serverLabel != null) "Handshaking with $serverLabel…" else "Authenticating…"
                 ConnectionStatus.LEVEL_START ->
-                    "Starting OpenVPN tunnel…"
+                    if (serverLabel != null) "Starting $serverLabel…" else "Starting OpenVPN…"
                 ConnectionStatus.LEVEL_AUTH_FAILED ->
-                    "Authentication failed on server"
+                    "Authentication failed"
                 ConnectionStatus.LEVEL_NONETWORK ->
                     "No internet connection"
                 ConnectionStatus.LEVEL_VPNPAUSED ->
@@ -108,9 +119,7 @@ class IcsOpenVpnEngine(private val appContext: Context) : VpnEngine {
             }
         }
 
-        override fun setConnectedVPN(uuid: String?) {
-            // Tracked via stateListener + currentServer
-        }
+        override fun setConnectedVPN(uuid: String?) = Unit
     }
 
     private val byteCountListener = LibVpnStatus.ByteCountListener { bytesIn, bytesOut, diffIn, diffOut ->
@@ -138,6 +147,7 @@ class IcsOpenVpnEngine(private val appContext: Context) : VpnEngine {
     }
 
     init {
+        LibVpnStatus.addLogListener(logListener)
         LibVpnStatus.addStateListener(stateListener)
         LibVpnStatus.addByteCountListener(byteCountListener)
     }
@@ -147,7 +157,7 @@ class IcsOpenVpnEngine(private val appContext: Context) : VpnEngine {
             _status.value = VpnStatus(
                 state = VpnState.ERROR,
                 activeServer = null,
-                message = "No .ovpn profile found. Pull to refresh Servers for live VPN Gate nodes."
+                message = "Missing server profile. Pull to refresh Servers."
             )
             return
         }
@@ -159,7 +169,7 @@ class IcsOpenVpnEngine(private val appContext: Context) : VpnEngine {
         _status.value = VpnStatus(
             state = VpnState.CONNECTING,
             activeServer = server,
-            message = "Preparing ${server.protocolLabel} (DNS ${options.dnsProvider.primaryIp})…"
+            message = "Connecting to ${server.countryLong} (${server.protocolLabel})…"
         )
 
         val prepResult = withContext(Dispatchers.IO) {
@@ -168,7 +178,7 @@ class IcsOpenVpnEngine(private val appContext: Context) : VpnEngine {
                     Base64.decode(server.ovpnBase64, Base64.DEFAULT),
                     Charsets.UTF_8
                 )
-                val normalizedOvpn = applyLegacyCipherCompat(rawOvpn, server.legacyCipher)
+                val normalizedOvpn = prepareFastCompatOvpn(rawOvpn, server.legacyCipher)
                 val parser = ConfigParser()
                 parser.parseConfig(StringReader(normalizedOvpn))
                 val profile = parser.convertProfile()
@@ -185,15 +195,20 @@ class IcsOpenVpnEngine(private val appContext: Context) : VpnEngine {
                 profile.mAllowLocalLAN = options.bypassLan
                 profile.mTemporaryProfile = true
 
-                if (server.legacyCipher) {
-                    val cipherList = "AES-256-GCM:AES-128-GCM:CHACHA20-POLY1305:AES-128-CBC:AES-256-CBC"
-                    profile.mDataCiphers = cipherList
-                    if (profile.mCipher.isNullOrBlank()) {
-                        profile.mCipher = server.cipher.ifBlank { "AES-128-CBC" }
-                    }
+                // OpenVPN 2.6 + OpenSSL 3 compatibility for VPN Gate servers
+                profile.mCompatMode = 20400 // compat-mode 2.4.0
+                profile.mUseLegacyProvider = true
+                profile.mTlSCertProfile = "insecure"
+                if (rawOvpn.contains("auth SHA1", ignoreCase = true) || profile.mAuth.isNullOrBlank()) {
+                    profile.mAuth = "SHA1"
+                }
+                val cipherList = "AES-256-GCM:AES-128-GCM:CHACHA20-POLY1305:AES-128-CBC:AES-256-CBC"
+                profile.mDataCiphers = cipherList
+                if (profile.mCipher.isNullOrBlank()) {
+                    profile.mCipher = server.cipher.ifBlank { "AES-128-CBC" }
                 }
 
-                // Split tunneling: listed apps bypass the VPN tunnel
+                // Split tunneling (defaults to empty = all apps protected)
                 profile.mAllowedAppsVpnAreDisallowed = true
                 profile.mAllowedAppsVpn = HashSet<String>().apply {
                     if (options.splitTunnelingEnabled) {
@@ -213,8 +228,10 @@ class IcsOpenVpnEngine(private val appContext: Context) : VpnEngine {
 
         prepResult.onSuccess { profile ->
             try {
+                Log.i(TAG, "Starting OpenVPN -> ${server.countryLong} ${server.ip}:${server.port} (${server.protocol})")
                 VPNLaunchHelper.startOpenVpn(profile, appContext, "NovaVPN connect", true)
             } catch (e: Exception) {
+                Log.e(TAG, "startOpenVpn failed", e)
                 currentServer = null
                 _status.value = VpnStatus(
                     state = VpnState.ERROR,
@@ -223,6 +240,7 @@ class IcsOpenVpnEngine(private val appContext: Context) : VpnEngine {
                 )
             }
         }.onFailure { err ->
+            Log.e(TAG, "Profile prep failed", err)
             currentServer = null
             _status.value = VpnStatus(
                 state = VpnState.ERROR,
@@ -245,25 +263,34 @@ class IcsOpenVpnEngine(private val appContext: Context) : VpnEngine {
             }
             appContext.startService(intent)
         } catch (_: Exception) {
-            // If service is already stopped, cleanly reset state
             currentServer = null
             connectedTimestampMs = null
             _status.value = VpnStatus(state = VpnState.DISCONNECTED)
         }
     }
 
-    private fun applyLegacyCipherCompat(rawOvpn: String, isLegacy: Boolean): String {
-        if (!isLegacy) return rawOvpn
-        val sb = StringBuilder(rawOvpn.trimEnd())
+    private fun prepareFastCompatOvpn(rawOvpn: String, isLegacy: Boolean): String {
+        val cleaned = rawOvpn
+            .replace(Regex("(?im)^\\s*resolv-retry\\s+infinite\\s*$"), "resolv-retry 5")
+            .trimEnd()
+        val sb = StringBuilder(cleaned)
         sb.append('\n')
-        if (!rawOvpn.contains("data-ciphers-fallback", ignoreCase = true)) {
+        if (isLegacy && !cleaned.contains("data-ciphers-fallback", ignoreCase = true)) {
             sb.append("data-ciphers-fallback AES-128-CBC\n")
         }
-        if (!rawOvpn.contains("data-ciphers ", ignoreCase = true)) {
-            sb.append("data-ciphers AES-256-GCM:AES-128-GCM:CHACHA20-POLY1305:AES-128-CBC:AES-256-CBC\n")
+        if (!cleaned.contains("connect-timeout", ignoreCase = true)) {
+            sb.append("connect-timeout 6\n")
+        }
+        if (!cleaned.contains("connect-retry-max", ignoreCase = true)) {
+            sb.append("connect-retry-max 1\n")
+        }
+        if (!cleaned.contains("server-poll-timeout", ignoreCase = true)) {
+            sb.append("server-poll-timeout 6\n")
         }
         return sb.toString()
     }
 
-    private fun VpnProfile.toDebugSummary(): String = "$mName ($mDNS1 / LAN=$mAllowLocalLAN)"
+    companion object {
+        private const val TAG = "NovaOVPN"
+    }
 }
