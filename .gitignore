@@ -1,0 +1,42 @@
+# Signing keys & secrets (NEVER commit to git)
+*.jks
+*.keystore
+*.p12
+*.pem
+keystore.properties
+signing.properties
+local.properties
+.env
+.env.*
+
+# Gradle & Android build artifacts
+.gradle/
+**/build/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+
+# IDE files
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+
+# Logs & crash reports
+*.log
+hs_err_pid*
+
+# Node.js (local testing of scripts)
+node_modules/
+npm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
