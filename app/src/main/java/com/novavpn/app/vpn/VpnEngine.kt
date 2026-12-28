@@ -17,6 +17,7 @@ data class VpnStatus(
     val activeServer: VpnServer? = null,
     val connectedAtEpochMs: Long? = null,
     val message: String? = null,
+    val isServerReplied: Boolean = false,
     val bytesIn: Long = 0L,
     val bytesOut: Long = 0L,
     val speedInBytesPerSec: Long = 0L,

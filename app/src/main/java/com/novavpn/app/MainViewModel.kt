@@ -48,6 +48,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var userWantsConnected = false
     private var failoverQueue: List<VpnServer> = emptyList()
     private var failoverIndex = 0
+    private var authTimeoutExtended = false
     private var connectWatchdogJob: Job? = null
 
     init {
@@ -79,6 +80,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
 
                 when (status.state) {
+                    VpnState.CONNECTING -> {
+                        if (status.isServerReplied && !authTimeoutExtended) {
+                            authTimeoutExtended = true
+                            // Server already replied (TLS/AUTH active) — give it room to finish!
+                            scheduleWatchdog(AUTH_TIMEOUT_MS)
+                        }
+                    }
                     VpnState.CONNECTED -> {
                         connectWatchdogJob?.cancel()
                         connectWatchdogJob = null
@@ -226,12 +234,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         connectWatchdogJob?.cancel()
+        authTimeoutExtended = false
         _uiState.update { it.copy(selectedServer = candidate) }
         connectToServer(candidate)
+        scheduleWatchdog(WAIT_REPLY_TIMEOUT_MS)
+    }
 
-        // Fail fast if a server hangs on "Connecting..." longer than 10 seconds
+    private fun scheduleWatchdog(timeoutMs: Long) {
+        connectWatchdogJob?.cancel()
         connectWatchdogJob = viewModelScope.launch {
-            delay(CONNECT_TIMEOUT_MS)
+            delay(timeoutMs)
             if (userWantsConnected && _uiState.value.vpnStatus.state != VpnState.CONNECTED) {
                 tryNextFailoverServer()
             }
@@ -262,7 +274,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
         failoverIndex = nextIdx
         viewModelScope.launch {
-            attemptCurrentCandidate()
+            vpnEngine.disconnect()
+            delay(250L)
+            if (userWantsConnected) {
+                attemptCurrentCandidate()
+            }
         }
     }
 
@@ -337,6 +353,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     companion object {
         private const val MAX_FAILOVER_SERVERS = 5
-        private const val CONNECT_TIMEOUT_MS = 10_000L
+        private const val WAIT_REPLY_TIMEOUT_MS = 12_000L
+        private const val AUTH_TIMEOUT_MS = 25_000L
     }
 }

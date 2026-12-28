@@ -104,6 +104,9 @@ class IcsOpenVpnEngine(private val appContext: Context) : VpnEngine {
                 else -> logmessage?.takeIf { it.isNotBlank() }
             }
 
+            val replied = level == ConnectionStatus.LEVEL_CONNECTING_SERVER_REPLIED ||
+                level == ConnectionStatus.LEVEL_CONNECTED
+
             _status.update { prev ->
                 val resetStats = mapped == VpnState.DISCONNECTED || mapped == VpnState.ERROR
                 prev.copy(
@@ -111,6 +114,7 @@ class IcsOpenVpnEngine(private val appContext: Context) : VpnEngine {
                     activeServer = if (resetStats) null else (currentServer ?: prev.activeServer),
                     connectedAtEpochMs = connectedTimestampMs,
                     message = friendlyMsg,
+                    isServerReplied = if (resetStats) false else (replied || prev.isServerReplied),
                     bytesIn = if (resetStats) 0L else prev.bytesIn,
                     bytesOut = if (resetStats) 0L else prev.bytesOut,
                     speedInBytesPerSec = if (resetStats) 0L else prev.speedInBytesPerSec,
@@ -271,7 +275,8 @@ class IcsOpenVpnEngine(private val appContext: Context) : VpnEngine {
 
     private fun prepareFastCompatOvpn(rawOvpn: String, isLegacy: Boolean): String {
         val cleaned = rawOvpn
-            .replace(Regex("(?im)^\\s*resolv-retry\\s+infinite\\s*$"), "resolv-retry 5")
+            .replace(Regex("(?im)^\\s*resolv-retry\\s+infinite\\s*$"), "resolv-retry 8")
+            .replace(Regex("(?im)^\\s*verb\\s+\\d+\\s*$"), "verb 1")
             .trimEnd()
         val sb = StringBuilder(cleaned)
         sb.append('\n')
@@ -279,13 +284,16 @@ class IcsOpenVpnEngine(private val appContext: Context) : VpnEngine {
             sb.append("data-ciphers-fallback AES-128-CBC\n")
         }
         if (!cleaned.contains("connect-timeout", ignoreCase = true)) {
-            sb.append("connect-timeout 6\n")
+            sb.append("connect-timeout 8\n")
         }
         if (!cleaned.contains("connect-retry-max", ignoreCase = true)) {
-            sb.append("connect-retry-max 1\n")
+            sb.append("connect-retry-max 2\n")
         }
         if (!cleaned.contains("server-poll-timeout", ignoreCase = true)) {
-            sb.append("server-poll-timeout 6\n")
+            sb.append("server-poll-timeout 10\n")
+        }
+        if (!cleaned.contains("verb ", ignoreCase = true)) {
+            sb.append("verb 1\n")
         }
         return sb.toString()
     }
