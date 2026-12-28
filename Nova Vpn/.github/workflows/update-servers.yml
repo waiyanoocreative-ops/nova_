@@ -1,1 +1,49 @@
 
+name: Update VPN Servers
+
+on:
+  schedule:
+    # Run approximately every 30 minutes
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+    # Allows manual trigger from GitHub UI or the Admin Panel app
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-servers
+  cancel-in-progress: false
+
+jobs:
+  fetch-and-commit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Fetch top 30 OpenVPN servers from VPN Gate
+        run: node scripts/fetch-servers.js
+
+      - name: Commit updated servers.json if changed
+        run: |
+          if [ ! -f data/servers.json ]; then
+            echo "No data/servers.json found; skipping commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/servers.json
+          if git diff --cached --quiet; then
+            echo "No server list changes to commit."
+            exit 0
+          fi
+          git commit -m "chore(servers): update VPN Gate OpenVPN server list"
+          git push
