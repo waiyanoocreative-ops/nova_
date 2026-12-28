@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "NovaVPN"
-include(":app", ":admin-app")
+include(":app", ":admin-app", ":vpnLib")

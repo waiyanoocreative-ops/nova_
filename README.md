@@ -25,6 +25,6 @@ You do **not** need Android Studio installed on your computer:
 - `.gitignore` already blocks these files.
 
 ## Roadmap
-- **Phase 1 (Current):** Backend script + GitHub Actions server sync + cloud APK builder, `app_config.json`, offline `seed_servers.json`, dark Material 3 UI (Home, Servers, Settings with Split Tunneling app picker), DataStore, modular `VpnEngine` (`StubVpnEngine`), modular `AdManager` (`NoOpAdManager`), and `admin-app/`.
-- **Phase 2:** Integrate `ics-openvpn` implementing `VpnEngine` (VPN Gate `vpn`/`vpn` credentials + legacy `AES-128-CBC` / `data-ciphers-fallback` support), foreground VPN notification, and Android VPN permission dialog.
-- **Optional Ads:** Wire a real AdMob implementation behind `AdManager` controlled by `data/app_config.json`.
+- **Phase 1 (Done):** Backend script + GitHub Actions server sync + cloud APK builder, `app_config.json`, offline `seed_servers.json`, dark Material 3 UI, DataStore, modular `VpnEngine`, modular `AdManager`, and `admin-app/`.
+- **Phase 2 (Current):** Real OpenVPN tunnel via open-source `ics-openvpn` (`vpnLib` v0.7.69, GPLv3, fetched automatically in CI at pinned commit), VPN Gate `vpn`/`vpn` credentials + legacy `AES-128-CBC` / `data-ciphers-fallback` compatibility, VPN permission + notification flow, live upload/download stats, country flag emojis, real TCP ping tester, and auto-reconnect.
+- **Later (Release & Optional Ads):** Release signing keystore (`.jks`, kept outside git), optional Play Store packaging, and AdMob implementation behind `AdManager`.

@@ -18,6 +18,7 @@ data class UserSettings(
     val dnsProvider: DnsProvider = DnsProvider.CLOUDFLARE,
     val preferUdp: Boolean = true,
     val bypassLan: Boolean = true,
+    val autoReconnect: Boolean = false,
     val splitTunnelingEnabled: Boolean = false,
     val splitTunnelPackages: Set<String> = emptySet()
 )
@@ -29,6 +30,7 @@ class UserPreferences(private val context: Context) {
         val DNS_PROVIDER = stringPreferencesKey("dns_provider")
         val PREFER_UDP = booleanPreferencesKey("prefer_udp")
         val BYPASS_LAN = booleanPreferencesKey("bypass_lan")
+        val AUTO_RECONNECT = booleanPreferencesKey("auto_reconnect")
         val SPLIT_TUNNEL_ENABLED = booleanPreferencesKey("split_tunnel_enabled")
         val SPLIT_TUNNEL_PACKAGES = stringSetPreferencesKey("split_tunnel_packages")
     }
@@ -39,6 +41,7 @@ class UserPreferences(private val context: Context) {
             dnsProvider = DnsProvider.fromId(prefs[Keys.DNS_PROVIDER]),
             preferUdp = prefs[Keys.PREFER_UDP] ?: true,
             bypassLan = prefs[Keys.BYPASS_LAN] ?: true,
+            autoReconnect = prefs[Keys.AUTO_RECONNECT] ?: false,
             splitTunnelingEnabled = prefs[Keys.SPLIT_TUNNEL_ENABLED] ?: false,
             splitTunnelPackages = prefs[Keys.SPLIT_TUNNEL_PACKAGES] ?: emptySet()
         )
@@ -58,6 +61,10 @@ class UserPreferences(private val context: Context) {
 
     suspend fun setBypassLan(enabled: Boolean) {
         context.novaDataStore.edit { it[Keys.BYPASS_LAN] = enabled }
+    }
+
+    suspend fun setAutoReconnect(enabled: Boolean) {
+        context.novaDataStore.edit { it[Keys.AUTO_RECONNECT] = enabled }
     }
 
     suspend fun setSplitTunnelingEnabled(enabled: Boolean) {

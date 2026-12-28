@@ -16,7 +16,11 @@ data class VpnStatus(
     val state: VpnState = VpnState.DISCONNECTED,
     val activeServer: VpnServer? = null,
     val connectedAtEpochMs: Long? = null,
-    val message: String? = null
+    val message: String? = null,
+    val bytesIn: Long = 0L,
+    val bytesOut: Long = 0L,
+    val speedInBytesPerSec: Long = 0L,
+    val speedOutBytesPerSec: Long = 0L
 )
 
 data class VpnConnectionOptions(
@@ -24,10 +28,6 @@ data class VpnConnectionOptions(
     val bypassLan: Boolean = true,
     val splitTunnelingEnabled: Boolean = false,
     val splitTunnelPackages: Set<String> = emptySet(),
-    /**
-     * Public VPN Gate OpenVPN credentials.
-     * Phase 2 (ics-openvpn) should supply these credentials when starting a VPN Gate profile.
-     */
     val username: String = DEFAULT_VPNGATE_USER,
     val password: String = DEFAULT_VPNGATE_PASS
 ) {
@@ -40,20 +40,9 @@ data class VpnConnectionOptions(
 /**
  * Modular VPN engine interface.
  *
- * Phase 1 uses [StubVpnEngine] so UI, server sync, and settings can be built and verified
- * without native OpenVPN dependencies.
- *
- * Phase 2 will plug in an `ics-openvpn` implementation:
- * - Decode [VpnServer.ovpnBase64] to obtain the raw .ovpn profile.
- * - Supply `vpn` / `vpn` credentials from [VpnConnectionOptions].
- * - Legacy cipher note: many VPN Gate servers still use `AES-128-CBC` (or `AES-256-CBC`).
- *   When [VpnServer.legacyCipher] is true, configure OpenVPN with:
- *   `data-ciphers AES-256-GCM:AES-128-GCM:CHACHA20-POLY1305:AES-128-CBC`
- *   `data-ciphers-fallback AES-128-CBC`
- * - Apply selected DNS servers, LAN bypass routes, and split-tunnel excluded apps.
- *
- * Because all UI code depends only on this interface, another protocol engine
- * (such as WireGuard for self-hosted servers) can also be plugged in later.
+ * Phase 2 uses [IcsOpenVpnEngine] powered by open-source `ics-openvpn` (`vpnLib`).
+ * Another engine (such as WireGuard for self-hosted servers) can be swapped in later
+ * without changing any UI screens.
  */
 interface VpnEngine {
     val engineName: String

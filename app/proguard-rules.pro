@@ -1,4 +1,6 @@
-# NovaVPN ProGuard rules (Phase 1)
-# Phase 2: Add ics-openvpn keep rules here when integrating OpenVPN engine.
-
+# NovaVPN ProGuard rules
 -keepattributes *Annotation*
+
+# Keep OpenVPN (ics-openvpn / vpnLib) classes & AIDL interfaces
+-keep class de.blinkt.openvpn.** { *; }
+-dontwarn de.blinkt.openvpn.**

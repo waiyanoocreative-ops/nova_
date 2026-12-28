@@ -40,6 +40,17 @@
         </LinearLayout>
 
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnPing"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginEnd="6dp"
+            android:text="@string/ping_servers"
+            android:textSize="12sp"
+            app:cornerRadius="12dp"
+            app:strokeColor="@color/nova_primary" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnRefresh"
             style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="wrap_content"

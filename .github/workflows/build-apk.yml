@@ -16,11 +16,22 @@ permissions:
 jobs:
   build-debug-apks:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Fetch open-source ics-openvpn vpnLib (pinned commit)
+        run: |
+          rm -rf vpnLib
+          git init vpnLib
+          cd vpnLib
+          git remote add origin https://github.com/hoang-rio/vpnLib.git
+          git fetch --depth 1 origin 6293987b35636d06c67d9b5aa86912d629a948da
+          git checkout FETCH_HEAD
+          rm -f build.gradle
+          cp ../ci/vpnLib.build.gradle.kts build.gradle.kts
 
       - name: Setup Java 17
         uses: actions/setup-java@v4

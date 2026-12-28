@@ -5,7 +5,7 @@ import com.novavpn.app.ads.AdManager
 import com.novavpn.app.ads.NoOpAdManager
 import com.novavpn.app.data.ServerRepository
 import com.novavpn.app.data.UserPreferences
-import com.novavpn.app.vpn.StubVpnEngine
+import com.novavpn.app.vpn.IcsOpenVpnEngine
 import com.novavpn.app.vpn.VpnEngine
 
 class NovaVpnApp : Application() {
@@ -26,9 +26,9 @@ class NovaVpnApp : Application() {
         super.onCreate()
         serverRepository = ServerRepository(this)
         userPreferences = UserPreferences(this)
-        // Swap to IcsOpenVpnEngine(this) in Phase 2 without changing UI code
-        vpnEngine = StubVpnEngine()
-        // Swap to real AdManager implementation later if ads are enabled
+        // Real OpenVPN engine powered by open-source ics-openvpn (vpnLib)
+        vpnEngine = IcsOpenVpnEngine(this)
+        // Modular AdManager stub — swap to AdMob implementation later when ready
         adManager = NoOpAdManager()
     }
 }

@@ -1,11 +1,18 @@
 package com.novavpn.app.ui.home
 
+import android.Manifest
+import android.app.Activity
+import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.drawable.GradientDrawable
+import android.net.VpnService
+import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.widget.ImageViewCompat
 import androidx.fragment.app.Fragment
@@ -17,6 +24,7 @@ import com.novavpn.app.MainActivity
 import com.novavpn.app.MainUiState
 import com.novavpn.app.MainViewModel
 import com.novavpn.app.R
+import com.novavpn.app.data.CountryFlags
 import com.novavpn.app.databinding.FragmentHomeBinding
 import com.novavpn.app.vpn.VpnState
 import kotlinx.coroutines.Job
@@ -31,6 +39,27 @@ class HomeFragment : Fragment() {
     private val viewModel: MainViewModel by activityViewModels()
     private var timerJob: Job? = null
 
+    private val vpnPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            proceedToConnect()
+        } else {
+            Toast.makeText(
+                requireContext(),
+                R.string.vpn_permission_denied,
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) {
+        // Proceed with VPN permission regardless of notification prompt choice
+        requestVpnPermissionAndConnect()
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -44,14 +73,11 @@ class HomeFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         binding.connectButtonContainer.setOnClickListener {
-            val activity = activity ?: return@setOnClickListener
-            val isCurrentlyDisconnected = viewModel.uiState.value.vpnStatus.state == VpnState.DISCONNECTED
-            if (isCurrentlyDisconnected) {
-                viewModel.adManager.showConnectInterstitialIfReady(activity) {
-                    viewModel.toggleConnection()
-                }
+            val currentState = viewModel.uiState.value.vpnStatus.state
+            if (currentState == VpnState.CONNECTED || currentState == VpnState.CONNECTING) {
+                viewModel.connectSelectedOrDisconnect()
             } else {
-                viewModel.toggleConnection()
+                startConnectFlow()
             }
         }
 
@@ -69,6 +95,38 @@ class HomeFragment : Fragment() {
                     renderState(state)
                 }
             }
+        }
+    }
+
+    private fun startConnectFlow() {
+        val ctx = context ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val granted = ContextCompat.checkSelfPermission(
+                ctx,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!granted) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                return
+            }
+        }
+        requestVpnPermissionAndConnect()
+    }
+
+    private fun requestVpnPermissionAndConnect() {
+        val ctx = context ?: return
+        val prepareIntent = VpnService.prepare(ctx)
+        if (prepareIntent != null) {
+            vpnPermissionLauncher.launch(prepareIntent)
+        } else {
+            proceedToConnect()
+        }
+    }
+
+    private fun proceedToConnect() {
+        val act = activity ?: return
+        viewModel.adManager.showConnectInterstitialIfReady(act) {
+            viewModel.connectSelectedOrDisconnect()
         }
     }
 
@@ -103,10 +161,10 @@ class HomeFragment : Fragment() {
             binding.adBannerContainer.visibility = View.GONE
         }
 
-        // Selected server card
+        // Selected server card with flag emoji
         val server = state.selectedServer
         if (server != null) {
-            binding.tvSelectedCode.text = server.countryShort
+            binding.tvSelectedCode.text = CountryFlags.toEmoji(server.countryShort)
             binding.tvSelectedServerName.text = server.countryLong
             val pingText = server.pingMs?.let { getString(R.string.ping_ms_format, it) }
                 ?: getString(R.string.value_dash)
@@ -115,7 +173,7 @@ class HomeFragment : Fragment() {
             binding.tvStatProtocol.text = server.protocolLabel
             binding.tvStatPing.text = pingText
         } else {
-            binding.tvSelectedCode.text = "--"
+            binding.tvSelectedCode.text = "🌐"
             binding.tvSelectedServerName.text = getString(R.string.no_server_selected)
             binding.tvSelectedServerMeta.text = getString(R.string.value_dash)
             binding.tvStatProtocol.text = getString(R.string.value_dash)
@@ -162,6 +220,20 @@ class HomeFragment : Fragment() {
             }
         )
         binding.tvStatusHint.text = hintText
+
+        // Live upload/download traffic while connected
+        if (status.state == VpnState.CONNECTED) {
+            binding.tvTrafficStats.visibility = View.VISIBLE
+            binding.tvTrafficStats.text = getString(
+                R.string.traffic_stats_format,
+                CountryFlags.formatSpeed(status.speedInBytesPerSec),
+                CountryFlags.formatBytes(status.bytesIn),
+                CountryFlags.formatSpeed(status.speedOutBytesPerSec),
+                CountryFlags.formatBytes(status.bytesOut)
+            )
+        } else {
+            binding.tvTrafficStats.visibility = View.GONE
+        }
 
         (binding.connectRing.background.mutate() as? GradientDrawable)?.setStroke(
             (3 * resources.displayMetrics.density).toInt(),

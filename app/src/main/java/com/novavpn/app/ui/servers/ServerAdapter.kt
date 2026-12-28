@@ -9,6 +9,7 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.novavpn.app.R
+import com.novavpn.app.data.CountryFlags
 import com.novavpn.app.data.VpnServer
 import com.novavpn.app.databinding.ItemServerBinding
 
@@ -48,7 +49,7 @@ class ServerAdapter(
             onServerClick: (VpnServer) -> Unit
         ) {
             val ctx = binding.root.context
-            binding.tvCountryCode.text = server.countryShort
+            binding.tvCountryCode.text = CountryFlags.toEmoji(server.countryShort)
             binding.tvCountryName.text = server.countryLong
             binding.tvPinnedBadge.visibility = if (server.pinned) View.VISIBLE else View.GONE
 

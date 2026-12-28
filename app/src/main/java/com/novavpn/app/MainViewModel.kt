@@ -5,12 +5,14 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.novavpn.app.data.AppConfig
 import com.novavpn.app.data.DnsProvider
+import com.novavpn.app.data.PingHelper
 import com.novavpn.app.data.ServerSource
 import com.novavpn.app.data.UserSettings
 import com.novavpn.app.data.VpnServer
 import com.novavpn.app.vpn.VpnConnectionOptions
 import com.novavpn.app.vpn.VpnState
 import com.novavpn.app.vpn.VpnStatus
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,6 +24,7 @@ data class MainUiState(
     val serverSource: ServerSource = ServerSource.SEED,
     val serversUpdatedAt: String = "",
     val isRefreshing: Boolean = false,
+    val isPinging: Boolean = false,
     val appConfig: AppConfig = AppConfig(),
     val announcementDismissed: Boolean = false,
     val settings: UserSettings = UserSettings(),
@@ -41,6 +44,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _uiState = MutableStateFlow(MainUiState())
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
 
+    private var userWantsConnected = false
+    private var autoReconnectAttempted = false
+
     init {
         viewModelScope.launch {
             prefs.settingsFlow.collect { settings ->
@@ -55,6 +61,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             vpnEngine.status.collect { status ->
                 _uiState.update { it.copy(vpnStatus = status) }
+                if (status.state == VpnState.CONNECTED) {
+                    autoReconnectAttempted = false
+                } else if (
+                    status.state == VpnState.ERROR &&
+                    userWantsConnected &&
+                    !autoReconnectAttempted &&
+                    _uiState.value.settings.autoReconnect
+                ) {
+                    autoReconnectAttempted = true
+                    val retryTarget = _uiState.value.selectedServer
+                    if (retryTarget != null) {
+                        viewModelScope.launch {
+                            delay(3000L)
+                            if (userWantsConnected && _uiState.value.vpnStatus.state == VpnState.ERROR) {
+                                connectToServer(retryTarget)
+                            }
+                        }
+                    }
+                }
             }
         }
         loadStartupData()
@@ -108,6 +133,34 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun pingAllServers() {
+        val currentServers = _uiState.value.servers
+        if (currentServers.isEmpty() || _uiState.value.isPinging) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isPinging = true) }
+            val results = PingHelper.measureAll(currentServers)
+            val updated = currentServers.map { srv ->
+                if (results.containsKey(srv.id)) {
+                    srv.copy(pingMs = results[srv.id])
+                } else {
+                    srv
+                }
+            }.sortedWith(
+                compareByDescending<VpnServer> { it.pinned }
+                    .thenBy { it.pingMs ?: Int.MAX_VALUE }
+                    .thenByDescending { it.speedMbps }
+            )
+            _uiState.update { current ->
+                current.copy(
+                    servers = updated,
+                    isPinging = false,
+                    selectedServer = resolveSelectedServer(updated, current.settings),
+                    lastRefreshMessage = app.getString(R.string.servers_ping_complete)
+                )
+            }
+        }
+    }
+
     fun clearRefreshMessage() {
         _uiState.update { it.copy(lastRefreshMessage = null) }
     }
@@ -119,25 +172,33 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(selectedServer = server) }
     }
 
-    fun toggleConnection() {
-        val state = _uiState.value
-        val currentVpn = state.vpnStatus.state
-        if (currentVpn == VpnState.CONNECTING || currentVpn == VpnState.DISCONNECTING) return
+    fun connectSelectedOrDisconnect() {
+        val currentVpn = _uiState.value.vpnStatus.state
+        if (currentVpn == VpnState.DISCONNECTING) return
 
         viewModelScope.launch {
-            if (currentVpn == VpnState.CONNECTED) {
+            if (currentVpn == VpnState.CONNECTED || currentVpn == VpnState.CONNECTING) {
+                userWantsConnected = false
+                autoReconnectAttempted = false
                 vpnEngine.disconnect()
             } else {
-                val target = state.selectedServer ?: return@launch
-                val options = VpnConnectionOptions(
-                    dnsProvider = state.settings.dnsProvider,
-                    bypassLan = state.settings.bypassLan,
-                    splitTunnelingEnabled = state.settings.splitTunnelingEnabled,
-                    splitTunnelPackages = state.settings.splitTunnelPackages
-                )
-                vpnEngine.connect(target, options)
+                val target = _uiState.value.selectedServer ?: return@launch
+                userWantsConnected = true
+                autoReconnectAttempted = false
+                connectToServer(target)
             }
         }
+    }
+
+    private suspend fun connectToServer(target: VpnServer) {
+        val settings = _uiState.value.settings
+        val options = VpnConnectionOptions(
+            dnsProvider = settings.dnsProvider,
+            bypassLan = settings.bypassLan,
+            splitTunnelingEnabled = settings.splitTunnelingEnabled,
+            splitTunnelPackages = settings.splitTunnelPackages
+        )
+        vpnEngine.connect(target, options)
     }
 
     fun dismissAnnouncement() {
@@ -154,6 +215,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setBypassLan(enabled: Boolean) {
         viewModelScope.launch { prefs.setBypassLan(enabled) }
+    }
+
+    fun setAutoReconnect(enabled: Boolean) {
+        viewModelScope.launch { prefs.setAutoReconnect(enabled) }
     }
 
     fun setSplitTunnelingEnabled(enabled: Boolean) {

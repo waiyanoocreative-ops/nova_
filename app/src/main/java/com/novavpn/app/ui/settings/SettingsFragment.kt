@@ -47,7 +47,7 @@ class SettingsFragment : Fragment() {
             BuildConfig.VERSION_CODE
         )
         binding.tvEngineDesc.text =
-            "${viewModel.vpnEngine.engineName} · vpn/vpn auth & legacy CBC cipher fallback documented"
+            "${viewModel.vpnEngine.engineName} · vpn/vpn auth & legacy CBC cipher fallback active"
 
         binding.rgDns.setOnCheckedChangeListener { _, checkedId ->
             if (isUpdatingUi) return@setOnCheckedChangeListener
@@ -66,6 +66,10 @@ class SettingsFragment : Fragment() {
 
         binding.switchBypassLan.setOnCheckedChangeListener { _, isChecked ->
             if (!isUpdatingUi) viewModel.setBypassLan(isChecked)
+        }
+
+        binding.switchAutoReconnect.setOnCheckedChangeListener { _, isChecked ->
+            if (!isUpdatingUi) viewModel.setAutoReconnect(isChecked)
         }
 
         binding.switchSplitTunnel.setOnCheckedChangeListener { _, isChecked ->
@@ -90,6 +94,7 @@ class SettingsFragment : Fragment() {
                     }
                     binding.switchPreferUdp.isChecked = state.settings.preferUdp
                     binding.switchBypassLan.isChecked = state.settings.bypassLan
+                    binding.switchAutoReconnect.isChecked = state.settings.autoReconnect
                     binding.switchSplitTunnel.isChecked = state.settings.splitTunnelingEnabled
                     binding.btnPickSplitApps.isVisible = state.settings.splitTunnelingEnabled
                     val count = state.settings.splitTunnelPackages.size

@@ -16,12 +16,14 @@
     <string name="status_error">Connection Error</string>
     <string name="status_hint_disconnected">Tap the power button to connect</string>
     <string name="status_hint_connecting">Preparing tunnel…</string>
-    <string name="status_hint_connected">Phase 1 preview tunnel is active</string>
+    <string name="status_hint_connected">Your traffic is encrypted through OpenVPN</string>
     <string name="status_hint_disconnecting">Closing tunnel safely…</string>
     <string name="selected_server_label">Selected Location</string>
     <string name="change_server">Change</string>
     <string name="no_server_selected">Choose a server</string>
-    <string name="phase1_vpn_note">Preview Mode: Ready for OpenVPN engine (ics-openvpn) integration in Phase 2.</string>
+    <string name="phase1_vpn_note">OpenVPN · Powered by free GitHub Actions server sync</string>
+    <string name="traffic_stats_format">↓ %1$s (%2$s)   ·   ↑ %3$s (%4$s)</string>
+    <string name="vpn_permission_denied">VPN permission is required to connect.</string>
     <string name="ad_placeholder_label">Ad Space (Disabled — Controlled by Admin Config)</string>
     <string name="maintenance_title">Maintenance Mode</string>
     <string name="announcement_dismiss">Dismiss</string>
@@ -45,6 +47,9 @@
     <string name="filter_udp">UDP (Fast)</string>
     <string name="filter_tcp">TCP (Stable)</string>
     <string name="refresh_servers">Refresh</string>
+    <string name="ping_servers">Ping</string>
+    <string name="pinging_servers">Pinging…</string>
+    <string name="servers_ping_complete">Live ping test complete · sorted fastest first.</string>
     <string name="servers_empty">No matching servers found.</string>
     <string name="servers_selected_toast">Selected: %1$s</string>
     <string name="servers_refreshed_remote">Updated from GitHub server list.</string>
@@ -63,6 +68,8 @@
     <string name="settings_prefer_udp_desc">Lower latency &amp; higher speed when available</string>
     <string name="settings_lan_bypass_title">Bypass LAN</string>
     <string name="settings_lan_bypass_desc">Allow local Wi-Fi devices (printers, casting) directly</string>
+    <string name="settings_auto_reconnect_title">Auto-Reconnect</string>
+    <string name="settings_auto_reconnect_desc">Retry automatically once if the connection drops unexpectedly</string>
     <string name="settings_split_tunnel_title">Split Tunneling</string>
     <string name="settings_split_tunnel_desc">Choose installed apps that bypass the VPN tunnel</string>
     <string name="split_tunnel_pick_apps">Select bypassed apps (%1$d selected)</string>

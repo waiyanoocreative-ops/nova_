@@ -64,6 +64,10 @@ class ServersFragment : Fragment() {
             viewModel.refreshServers(silent = false)
         }
 
+        binding.btnPing.setOnClickListener {
+            viewModel.pingAllServers()
+        }
+
         binding.chipGroupProtocol.setOnCheckedStateChangeListener { _, checkedIds ->
             currentFilter = when (checkedIds.firstOrNull()) {
                 R.id.chipUdp -> ProtocolFilter.UDP
@@ -88,7 +92,11 @@ class ServersFragment : Fragment() {
 
     private fun applyFilterAndRender(state: MainUiState) {
         binding.swipeRefresh.isRefreshing = state.isRefreshing
-        binding.btnRefresh.isEnabled = !state.isRefreshing
+        binding.btnRefresh.isEnabled = !state.isRefreshing && !state.isPinging
+        binding.btnPing.isEnabled = !state.isPinging && !state.isRefreshing && state.servers.isNotEmpty()
+        binding.btnPing.text = getString(
+            if (state.isPinging) R.string.pinging_servers else R.string.ping_servers
+        )
 
         val subtitleRes = when (state.serverSource) {
             ServerSource.REMOTE -> R.string.servers_subtitle_remote
