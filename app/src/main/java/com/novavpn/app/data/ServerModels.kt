@@ -25,8 +25,8 @@ data class VpnServer(
 
     val quality: ServerQuality
         get() = when {
-            speedMbps >= 100.0 && (pingMs == null || pingMs <= 180) -> ServerQuality.GOOD
-            speedMbps >= 30.0 && (pingMs == null || pingMs <= 350) -> ServerQuality.MEDIUM
+            speedMbps >= 100.0 && (pingMs == null || pingMs <= 600) -> ServerQuality.GOOD
+            speedMbps >= 30.0 && (pingMs == null || pingMs <= 1200) -> ServerQuality.MEDIUM
             else -> ServerQuality.SLOW
         }
 }

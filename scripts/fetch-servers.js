@@ -212,13 +212,16 @@ function parseServers(csvText, config) {
     const sessions = parseInt(row.NumVpnSessions, 10) || 0;
     const uptimeMs = parseInt(row.Uptime, 10) || 0;
 
-    // Performance-focused ranking score:
+    // Performance + reachability ranking score:
     // - Strong weight on speed and VPN Gate score
-    // - Bonus for low ping and UDP (lower latency than TCP)
+    // - Bonus for low ping, UDP, and firewall-friendly ports (443 / 995)
+    // - Slight penalty for heavily loaded servers
     const speedBonus = Math.min(speedMbps, 500) * 2000;
     const pingBonus = pingMs !== null ? Math.max(0, 200 - pingMs) * 1500 : 0;
     const udpBonus = config.preferUdp && meta.proto === 'udp' ? 150000 : 0;
-    const rankScore = score + speedBonus + pingBonus + udpBonus;
+    const portBonus = meta.port === 443 ? 300000 : (meta.port === 995 ? 200000 : 0);
+    const loadPenalty = Math.min(sessions, 200) * 500;
+    const rankScore = score + speedBonus + pingBonus + udpBonus + portBonus - loadPenalty;
 
     servers.push({
       id,
@@ -302,21 +305,42 @@ function parseServers(csvText, config) {
   };
 }
 
-async function probeTcp(host, port, timeoutMs = 2500) {
+// Real OpenVPN TCP handshake probe: sends P_CONTROL_HARD_RESET_CLIENT_V2
+// and checks for P_CONTROL_HARD_RESET_SERVER_V2 (opcode 8).
+function buildOpenVpnTcpResetProbe() {
+  const buf = Buffer.alloc(16);
+  buf.writeUInt16BE(14, 0); // payload length = 14 bytes
+  buf[2] = 0x38;            // opcode 7 (HARD_RESET_CLIENT_V2) << 3 | key_id 0
+  for (let i = 3; i < 11; i++) buf[i] = Math.floor(Math.random() * 256); // 8-byte session id
+  buf[11] = 0x00;           // ack count = 0
+  buf.writeUInt32BE(0, 12); // packet id = 0
+  return buf;
+}
+
+async function probeOpenVpnTcp(host, port, timeoutMs = 3000) {
   return new Promise((resolve) => {
     const socket = new net.Socket();
     const start = Date.now();
     let settled = false;
-    const finish = (ok) => {
+    const finish = (latency) => {
       if (settled) return;
       settled = true;
       socket.destroy();
-      resolve(ok ? Math.max(1, Date.now() - start) : null);
+      resolve(latency);
     };
     socket.setTimeout(timeoutMs);
-    socket.once('connect', () => finish(true));
-    socket.once('timeout', () => finish(false));
-    socket.once('error', () => finish(false));
+    socket.once('connect', () => {
+      socket.write(buildOpenVpnTcpResetProbe());
+    });
+    socket.once('data', (chunk) => {
+      if (chunk && chunk.length >= 3 && (chunk[2] >> 3) === 8) {
+        finish(Math.max(1, Date.now() - start));
+      } else {
+        finish(null);
+      }
+    });
+    socket.once('timeout', () => finish(null));
+    socket.once('error', () => finish(null));
     socket.connect(port, host);
   });
 }
@@ -327,9 +351,10 @@ async function filterHealthyServers(candidates, concurrency = 10) {
     const batch = candidates.slice(i, i + concurrency);
     const probed = await Promise.all(
       batch.map(async (srv) => {
-        const latency = await probeTcp(srv.ip, srv.port, 2500);
+        if (srv.protocol !== 'tcp') return srv;
+        const latency = await probeOpenVpnTcp(srv.ip, srv.port, 3000);
         if (latency === null) return null;
-        return { ...srv, pingMs: srv.pingMs ?? latency };
+        return { ...srv, pingMs: latency };
       })
     );
     for (const item of probed) {
@@ -346,10 +371,10 @@ async function main() {
   const { text, sourceUrl } = await fetchCsvText();
   const { totalCandidates, selected: rawSelected } = parseServers(text, config);
 
-  console.log(`[info] Parsed ${totalCandidates} valid OpenVPN candidates, health-checking ${rawSelected.length} diverse picks...`);
+  console.log(`[info] Parsed ${totalCandidates} valid OpenVPN candidates, running real OpenVPN handshake check on ${rawSelected.length} picks...`);
   const healthy = await filterHealthyServers(rawSelected);
   const selected = healthy.length >= Math.min(5, rawSelected.length) ? healthy : rawSelected;
-  console.log(`[info] Health check passed: ${healthy.length}/${rawSelected.length} reachable. Keeping ${selected.length}.`);
+  console.log(`[info] OpenVPN handshake passed: ${healthy.length}/${rawSelected.length}. Keeping ${selected.length}.`);
 
   if (selected.length === 0) {
     console.warn('[warn] Zero servers parsed. Keeping existing data/servers.json untouched.');

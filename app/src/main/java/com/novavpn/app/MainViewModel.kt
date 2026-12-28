@@ -208,19 +208,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val usedIds = mutableSetOf(primary.id)
         val usedCountries = mutableSetOf(primary.countryShort)
 
-        // First prefer backup servers from different countries for maximum reachability
-        for (srv in all) {
+        // Prioritize firewall-friendly ports (443 / 995) and verified reachable servers first
+        val rankedOthers = all.filter { it.ovpnBase64.isNotBlank() && it.id !in usedIds }
+            .sortedWith(
+                compareBy<VpnServer> { if (it.port == 443) 0 else if (it.port == 995) 1 else 2 }
+                    .thenBy { it.quality.sortOrder }
+                    .thenBy { it.pingMs ?: Int.MAX_VALUE }
+            )
+
+        for (srv in rankedOthers) {
             if (candidates.size >= MAX_FAILOVER_SERVERS) break
-            if (srv.ovpnBase64.isNotBlank() && srv.id !in usedIds && srv.countryShort !in usedCountries) {
+            if (srv.countryShort !in usedCountries) {
                 candidates.add(srv)
                 usedIds.add(srv.id)
                 usedCountries.add(srv.countryShort)
             }
         }
-        // Fill remaining slots with fastest other servers
-        for (srv in all) {
+        for (srv in rankedOthers) {
             if (candidates.size >= MAX_FAILOVER_SERVERS) break
-            if (srv.ovpnBase64.isNotBlank() && srv.id !in usedIds) {
+            if (srv.id !in usedIds) {
                 candidates.add(srv)
                 usedIds.add(srv.id)
             }
@@ -331,6 +337,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         return list.sortedWith(
             compareByDescending<VpnServer> { it.pinned }
                 .thenBy { it.quality.sortOrder }
+                .thenBy { if (it.port == 443) 0 else if (it.port == 995) 1 else 2 }
                 .thenByDescending { it.speedMbps }
                 .thenBy { it.pingMs ?: Int.MAX_VALUE }
         )
