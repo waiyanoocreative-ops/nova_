@@ -101,12 +101,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun loadStartupData() {
         viewModelScope.launch {
             val initial = repository.loadInitialServers()
+            val sortedInitial = sortByQuality(initial.servers)
             _uiState.update { current ->
                 current.copy(
-                    servers = initial.servers,
+                    servers = sortedInitial,
                     serverSource = initial.source,
                     serversUpdatedAt = initial.updatedAt,
-                    selectedServer = resolveSelectedServer(initial.servers, current.settings)
+                    selectedServer = resolveSelectedServer(sortedInitial, current.settings)
                 )
             }
             val config = repository.fetchAppConfig()
@@ -131,13 +132,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 } else {
                     app.getString(R.string.servers_refreshed_fallback)
                 }
+                val sortedRemote = sortByQuality(result.servers)
                 current.copy(
-                    servers = result.servers,
+                    servers = sortedRemote,
                     serverSource = result.source,
                     serversUpdatedAt = result.updatedAt,
                     appConfig = config,
                     isRefreshing = false,
-                    selectedServer = resolveSelectedServer(result.servers, current.settings),
+                    selectedServer = resolveSelectedServer(sortedRemote, current.settings),
                     lastRefreshMessage = message
                 )
             }
@@ -150,12 +152,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _uiState.update { it.copy(isPinging = true) }
             val results = PingHelper.measureAll(currentServers)
-            val updated = currentServers.map { srv ->
-                if (results.containsKey(srv.id)) srv.copy(pingMs = results[srv.id]) else srv
-            }.sortedWith(
-                compareByDescending<VpnServer> { it.pinned }
-                    .thenBy { it.pingMs ?: Int.MAX_VALUE }
-                    .thenByDescending { it.speedMbps }
+            val updated = sortByQuality(
+                currentServers.map { srv ->
+                    if (results.containsKey(srv.id)) srv.copy(pingMs = results[srv.id]) else srv
+                }
             )
             _uiState.update { current ->
                 current.copy(
@@ -309,6 +309,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setSplitTunnelPackages(packages: Set<String>) {
         viewModelScope.launch { prefs.setSplitTunnelPackages(packages) }
+    }
+
+    private fun sortByQuality(list: List<VpnServer>): List<VpnServer> {
+        return list.sortedWith(
+            compareByDescending<VpnServer> { it.pinned }
+                .thenBy { it.quality.sortOrder }
+                .thenByDescending { it.speedMbps }
+                .thenBy { it.pingMs ?: Int.MAX_VALUE }
+        )
     }
 
     private fun resolveSelectedServer(

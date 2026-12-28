@@ -1,5 +1,6 @@
 package com.novavpn.app.ui.servers
 
+import android.graphics.drawable.GradientDrawable
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -9,6 +10,7 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.novavpn.app.R
 import com.novavpn.app.data.CountryFlags
+import com.novavpn.app.data.ServerQuality
 import com.novavpn.app.data.VpnServer
 import com.novavpn.app.databinding.ItemServerBinding
 
@@ -55,6 +57,15 @@ class ServerAdapter(
             val speedStr = ctx.getString(R.string.speed_mbps_format, server.speedMbps)
             val pingStr = server.pingMs?.let { ctx.getString(R.string.ping_ms_format, it) }
             binding.tvSpeed.text = if (pingStr != null) "$speedStr · $pingStr" else speedStr
+
+            val qualityColorRes = when (server.quality) {
+                ServerQuality.GOOD -> R.color.nova_connected
+                ServerQuality.MEDIUM -> R.color.nova_connecting
+                ServerQuality.SLOW -> R.color.nova_error
+            }
+            val qualityColor = ContextCompat.getColor(ctx, qualityColorRes)
+            binding.tvSpeed.setTextColor(qualityColor)
+            (binding.viewSignalDot.background.mutate() as? GradientDrawable)?.setColor(qualityColor)
 
             binding.ivSelected.visibility = if (isSelected) View.VISIBLE else View.INVISIBLE
             binding.cardServer.strokeColor = ContextCompat.getColor(

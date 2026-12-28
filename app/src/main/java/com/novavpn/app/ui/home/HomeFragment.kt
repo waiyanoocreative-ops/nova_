@@ -25,6 +25,7 @@ import com.novavpn.app.MainUiState
 import com.novavpn.app.MainViewModel
 import com.novavpn.app.R
 import com.novavpn.app.data.CountryFlags
+import com.novavpn.app.data.ServerQuality
 import com.novavpn.app.databinding.FragmentHomeBinding
 import com.novavpn.app.vpn.VpnState
 import kotlinx.coroutines.Job
@@ -157,16 +158,29 @@ class HomeFragment : Fragment() {
             binding.adBannerContainer.visibility = View.GONE
         }
 
-        // Selected server: clean flag + country + speed
+        // Selected server: clean flag + country + color-coded speed
         val server = state.selectedServer
         if (server != null) {
             binding.tvSelectedCode.text = CountryFlags.toEmoji(server.countryShort)
             binding.tvSelectedServerName.text = server.countryLong
             binding.tvSelectedServerMeta.text = getString(R.string.speed_mbps_format, server.speedMbps)
+            val qColor = ContextCompat.getColor(
+                ctx,
+                when (server.quality) {
+                    ServerQuality.GOOD -> R.color.nova_connected
+                    ServerQuality.MEDIUM -> R.color.nova_connecting
+                    ServerQuality.SLOW -> R.color.nova_error
+                }
+            )
+            binding.tvSelectedServerMeta.setTextColor(qColor)
+            (binding.viewSelectedSignalDot.background.mutate() as? GradientDrawable)?.setColor(qColor)
+            binding.viewSelectedSignalDot.visibility = View.VISIBLE
         } else {
             binding.tvSelectedCode.text = "🌐"
             binding.tvSelectedServerName.text = getString(R.string.no_server_selected)
             binding.tvSelectedServerMeta.text = getString(R.string.value_dash)
+            binding.tvSelectedServerMeta.setTextColor(ContextCompat.getColor(ctx, R.color.nova_text_secondary))
+            binding.viewSelectedSignalDot.visibility = View.GONE
         }
 
         // Connection status & live speed

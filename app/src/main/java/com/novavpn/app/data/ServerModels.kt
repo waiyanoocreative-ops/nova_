@@ -22,6 +22,19 @@ data class VpnServer(
 ) {
     val isUdp: Boolean get() = protocol.equals("udp", ignoreCase = true)
     val protocolLabel: String get() = "${protocol.uppercase()} $port"
+
+    val quality: ServerQuality
+        get() = when {
+            speedMbps >= 100.0 && (pingMs == null || pingMs <= 180) -> ServerQuality.GOOD
+            speedMbps >= 30.0 && (pingMs == null || pingMs <= 350) -> ServerQuality.MEDIUM
+            else -> ServerQuality.SLOW
+        }
+}
+
+enum class ServerQuality(val sortOrder: Int) {
+    GOOD(0),    // Green: fast & responsive
+    MEDIUM(1),  // Yellow: moderate speed
+    SLOW(2)     // Red: slow / high latency
 }
 
 enum class ServerSource {
