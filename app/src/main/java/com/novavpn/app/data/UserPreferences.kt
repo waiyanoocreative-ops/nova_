@@ -18,7 +18,7 @@ data class UserSettings(
     val dnsProvider: DnsProvider = DnsProvider.CLOUDFLARE,
     val preferUdp: Boolean = true,
     val bypassLan: Boolean = true,
-    val autoReconnect: Boolean = false,
+    val autoReconnect: Boolean = true,
     val splitTunnelingEnabled: Boolean = false,
     val splitTunnelPackages: Set<String> = emptySet()
 )
@@ -41,7 +41,7 @@ class UserPreferences(private val context: Context) {
             dnsProvider = DnsProvider.fromId(prefs[Keys.DNS_PROVIDER]),
             preferUdp = prefs[Keys.PREFER_UDP] ?: true,
             bypassLan = prefs[Keys.BYPASS_LAN] ?: true,
-            autoReconnect = prefs[Keys.AUTO_RECONNECT] ?: false,
+            autoReconnect = prefs[Keys.AUTO_RECONNECT] ?: true,
             splitTunnelingEnabled = prefs[Keys.SPLIT_TUNNEL_ENABLED] ?: false,
             splitTunnelPackages = prefs[Keys.SPLIT_TUNNEL_PACKAGES] ?: emptySet()
         )

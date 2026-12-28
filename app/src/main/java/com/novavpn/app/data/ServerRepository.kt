@@ -1,6 +1,7 @@
 package com.novavpn.app.data
 
 import android.content.Context
+import android.util.Base64
 import com.novavpn.app.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -12,56 +13,75 @@ import java.net.URL
 /**
  * Lightweight, zero-dependency repository for NovaVPN server lists and remote Admin config.
  *
- * Loading priority:
- * 1. Remote GitHub raw JSON (if URL is configured and reachable)
- * 2. Local on-device cache (fast startup & offline resilience)
- * 3. Bundled assets/seed_servers.json fallback
+ * Loading priority (NO Cloudflare used):
+ * 1. GitHub raw URL (fast direct JSON)
+ * 2. GitHub REST API contents endpoint (fallback if raw.githubusercontent.com is throttled)
+ * 3. Local on-device cache
+ * 4. Bundled assets/seed_servers.json (baked with real VPN Gate servers during CI build)
  */
 class ServerRepository(private val context: Context) {
 
     private val serversCacheFile = File(context.filesDir, "servers_cache.json")
     private val configCacheFile = File(context.filesDir, "app_config_cache.json")
 
+    private val serversApiFallback =
+        "https://api.github.com/repos/waiyanoocreative-ops/nova_/contents/data/servers.json?ref=main"
+    private val configApiFallback =
+        "https://api.github.com/repos/waiyanoocreative-ops/nova_/contents/data/app_config.json?ref=main"
+
     suspend fun loadInitialServers(): ServerListResult = withContext(Dispatchers.IO) {
         if (serversCacheFile.exists()) {
-            parseServerList(serversCacheFile.readText(), ServerSource.CACHE)?.let { return@withContext it }
+            parseServerList(serversCacheFile.readText(), ServerSource.CACHE)?.let {
+                if (it.servers.any { s -> s.ovpnBase64.isNotBlank() }) return@withContext it
+            }
         }
         loadSeedServers()
     }
 
     suspend fun refreshServers(): ServerListResult = withContext(Dispatchers.IO) {
-        val remoteUrl = BuildConfig.SERVERS_URL
-        if (isConfiguredUrl(remoteUrl)) {
-            val remoteJson = httpGet(remoteUrl)
-            if (remoteJson != null) {
-                val parsed = parseServerList(remoteJson, ServerSource.REMOTE)
-                if (parsed != null && parsed.servers.isNotEmpty()) {
-                    runCatching { serversCacheFile.writeText(remoteJson) }
-                    return@withContext parsed
-                }
+        val remoteJson = fetchRemoteText(BuildConfig.SERVERS_URL, serversApiFallback)
+        if (remoteJson != null) {
+            val parsed = parseServerList(remoteJson, ServerSource.REMOTE)
+            if (parsed != null && parsed.servers.isNotEmpty()) {
+                runCatching { serversCacheFile.writeText(remoteJson) }
+                return@withContext parsed
             }
         }
         if (serversCacheFile.exists()) {
-            parseServerList(serversCacheFile.readText(), ServerSource.CACHE)?.let { return@withContext it }
+            parseServerList(serversCacheFile.readText(), ServerSource.CACHE)?.let {
+                if (it.servers.isNotEmpty()) return@withContext it
+            }
         }
         loadSeedServers()
     }
 
     suspend fun fetchAppConfig(): AppConfig = withContext(Dispatchers.IO) {
-        val remoteUrl = BuildConfig.CONFIG_URL
-        if (isConfiguredUrl(remoteUrl)) {
-            val remoteJson = httpGet(remoteUrl)
-            if (remoteJson != null) {
-                parseAppConfig(remoteJson)?.let { cfg ->
-                    runCatching { configCacheFile.writeText(remoteJson) }
-                    return@withContext cfg
-                }
+        val remoteJson = fetchRemoteText(BuildConfig.CONFIG_URL, configApiFallback)
+        if (remoteJson != null) {
+            parseAppConfig(remoteJson)?.let { cfg ->
+                runCatching { configCacheFile.writeText(remoteJson) }
+                return@withContext cfg
             }
         }
         if (configCacheFile.exists()) {
             parseAppConfig(configCacheFile.readText())?.let { return@withContext it }
         }
         AppConfig()
+    }
+
+    private fun fetchRemoteText(rawUrl: String, apiFallbackUrl: String): String? {
+        if (isConfiguredUrl(rawUrl)) {
+            httpGet(rawUrl)?.let { return it }
+        }
+        // Fallback: GitHub Contents REST API (returns JSON with base64 content)
+        val apiBody = httpGet(apiFallbackUrl, isGitHubApi = true) ?: return null
+        return try {
+            val encoded = JSONObject(apiBody).optString("content").replace("\n", "")
+            if (encoded.isBlank()) null
+            else String(Base64.decode(encoded, Base64.DEFAULT), Charsets.UTF_8)
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private fun loadSeedServers(): ServerListResult {
@@ -76,7 +96,7 @@ class ServerRepository(private val context: Context) {
             !url.contains("YOUR_REPO_NAME")
     }
 
-    private fun httpGet(urlString: String): String? {
+    private fun httpGet(urlString: String, isGitHubApi: Boolean = false): String? {
         var connection: HttpURLConnection? = null
         return try {
             connection = (URL(urlString).openConnection() as HttpURLConnection).apply {
@@ -84,6 +104,9 @@ class ServerRepository(private val context: Context) {
                 connectTimeout = 8000
                 readTimeout = 10000
                 setRequestProperty("User-Agent", "NovaVPN-Android/${BuildConfig.VERSION_NAME}")
+                if (isGitHubApi) {
+                    setRequestProperty("Accept", "application/vnd.github+json")
+                }
                 useCaches = false
             }
             if (connection.responseCode in 200..299) {

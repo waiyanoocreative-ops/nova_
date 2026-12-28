@@ -2,10 +2,8 @@
 <resources>
     <string name="app_name">NovaVPN Admin</string>
     <string name="subtitle">GitHub API Remote Control · $0 Free Backend</string>
-    <string name="section_connection">GitHub Connection (Never Hardcoded)</string>
-    <string name="hint_owner">GitHub Username / Owner</string>
-    <string name="hint_repo">Repository Name</string>
-    <string name="hint_branch">Branch (default: main)</string>
+    <string name="section_connection">GitHub Connection</string>
+    <string name="connected_repo_label">Repository: waiyanoocreative-ops/nova_ (main)</string>
     <string name="hint_token">Fine-grained GitHub Token (PAT)</string>
     <string name="remember_token">Remember token on this device only</string>
     <string name="btn_clear_token">Clear</string>
@@ -36,8 +34,8 @@
     <string name="hint_pinned_ids">Pinned IDs / IPs (comma-separated)</string>
     <string name="hint_blocked_ids">Blocked IDs / IPs (comma-separated)</string>
 
-    <string name="status_ready">Ready. Enter your GitHub repo &amp; token to manage NovaVPN.</string>
-    <string name="error_missing_repo">Please enter GitHub Owner, Repo, and Token.</string>
+    <string name="status_ready">Ready. Enter your GitHub Token to manage NovaVPN.</string>
+    <string name="error_missing_repo">Please enter your GitHub Token.</string>
     <string name="status_loading">Loading data/app_config.json…</string>
     <string name="status_saving">Saving data/app_config.json to GitHub…</string>
     <string name="status_triggering">Triggering update-servers.yml workflow…</string>

@@ -53,23 +53,21 @@ class AdminActivity : AppCompatActivity() {
     }
 
     private fun readAndValidateTarget(): GitHubTarget? {
-        val owner = binding.etOwner.text?.toString()?.trim().orEmpty()
-        val repo = binding.etRepo.text?.toString()?.trim().orEmpty()
-        val branch = binding.etBranch.text?.toString()?.trim().orEmpty().ifBlank { "main" }
         val token = binding.etToken.text?.toString()?.trim().orEmpty()
-
-        if (owner.isBlank() || repo.isBlank() || token.isBlank()) {
+        if (token.isBlank()) {
             setStatus(getString(R.string.error_missing_repo), R.color.admin_error)
             return null
         }
-        return GitHubTarget(owner = owner, repo = repo, branch = branch, token = token)
+        return GitHubTarget(
+            owner = DEFAULT_OWNER,
+            repo = DEFAULT_REPO,
+            branch = DEFAULT_BRANCH,
+            token = token
+        )
     }
 
     private fun saveConnectionFields(target: GitHubTarget) {
         val editor = prefs.edit()
-            .putString("owner", target.owner)
-            .putString("repo", target.repo)
-            .putString("branch", target.branch)
             .putBoolean("remember_token", binding.cbRememberToken.isChecked)
 
         if (binding.cbRememberToken.isChecked) {
@@ -81,9 +79,6 @@ class AdminActivity : AppCompatActivity() {
     }
 
     private fun restoreConnectionFields() {
-        binding.etOwner.setText(prefs.getString("owner", ""))
-        binding.etRepo.setText(prefs.getString("repo", ""))
-        binding.etBranch.setText(prefs.getString("branch", "main"))
         val remember = prefs.getBoolean("remember_token", false)
         binding.cbRememberToken.isChecked = remember
         if (remember) {
@@ -212,5 +207,12 @@ class AdminActivity : AppCompatActivity() {
     private fun setStatus(message: String, colorRes: Int) {
         binding.tvStatus.text = message
         binding.tvStatus.setTextColor(ContextCompat.getColor(this, colorRes))
+    }
+
+    companion object {
+        // Pre-configured repository (token is NEVER hardcoded)
+        private const val DEFAULT_OWNER = "waiyanoocreative-ops"
+        private const val DEFAULT_REPO = "nova_"
+        private const val DEFAULT_BRANCH = "main"
     }
 }

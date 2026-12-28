@@ -1,6 +1,5 @@
 package com.novavpn.app.ui.servers
 
-import android.graphics.drawable.GradientDrawable
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -53,22 +52,9 @@ class ServerAdapter(
             binding.tvCountryName.text = server.countryLong
             binding.tvPinnedBadge.visibility = if (server.pinned) View.VISIBLE else View.GONE
 
-            binding.tvProtocolBadge.text = server.protocolLabel
-            val badgeBg = ContextCompat.getColor(
-                ctx,
-                if (server.isUdp) R.color.nova_udp_badge_bg else R.color.nova_tcp_badge_bg
-            )
-            val badgeText = ContextCompat.getColor(
-                ctx,
-                if (server.isUdp) R.color.nova_udp_badge_text else R.color.nova_tcp_badge_text
-            )
-            (binding.tvProtocolBadge.background.mutate() as? GradientDrawable)?.setColor(badgeBg)
-            binding.tvProtocolBadge.setTextColor(badgeText)
-
-            val pingStr = server.pingMs?.let { ctx.getString(R.string.ping_ms_format, it) }
-                ?: ctx.getString(R.string.value_dash)
             val speedStr = ctx.getString(R.string.speed_mbps_format, server.speedMbps)
-            binding.tvMetrics.text = "$pingStr · $speedStr"
+            val pingStr = server.pingMs?.let { ctx.getString(R.string.ping_ms_format, it) }
+            binding.tvSpeed.text = if (pingStr != null) "$speedStr · $pingStr" else speedStr
 
             binding.ivSelected.visibility = if (isSelected) View.VISIBLE else View.INVISIBLE
             binding.cardServer.strokeColor = ContextCompat.getColor(

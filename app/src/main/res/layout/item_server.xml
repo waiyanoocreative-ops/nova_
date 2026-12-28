@@ -22,17 +22,17 @@
 
         <TextView
             android:id="@+id/tvCountryCode"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
             android:background="@drawable/bg_badge"
             android:gravity="center"
             android:text="🇯🇵"
-            android:textSize="20sp" />
+            android:textSize="22sp" />
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
+            android:layout_marginStart="14dp"
             android:layout_weight="1"
             android:orientation="vertical">
 
@@ -48,14 +48,14 @@
                     android:layout_height="wrap_content"
                     android:text="Japan"
                     android:textColor="@color/nova_text_primary"
-                    android:textSize="15sp"
+                    android:textSize="16sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tvPinnedBadge"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
+                    android:layout_marginStart="8dp"
                     android:background="@drawable/bg_badge"
                     android:paddingHorizontal="6dp"
                     android:paddingVertical="2dp"
@@ -66,34 +66,14 @@
                     android:visibility="gone" />
             </LinearLayout>
 
-            <LinearLayout
+            <TextView
+                android:id="@+id/tvSpeed"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/tvProtocolBadge"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_badge"
-                    android:paddingHorizontal="7dp"
-                    android:paddingVertical="2dp"
-                    android:text="UDP 1194"
-                    android:textColor="@color/nova_udp_badge_text"
-                    android:textSize="10sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvMetrics"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:text="38 ms · 124.5 Mbps"
-                    android:textColor="@color/nova_text_secondary"
-                    android:textSize="12sp" />
-            </LinearLayout>
+                android:layout_marginTop="3dp"
+                android:text="423.7 Mbps · 10 ms"
+                android:textColor="@color/nova_text_secondary"
+                android:textSize="13sp" />
         </LinearLayout>
 
         <ImageView

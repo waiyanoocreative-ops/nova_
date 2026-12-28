@@ -56,7 +56,6 @@ class HomeFragment : Fragment() {
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) {
-        // Proceed with VPN permission regardless of notification prompt choice
         requestVpnPermissionAndConnect()
     }
 
@@ -133,9 +132,6 @@ class HomeFragment : Fragment() {
     private fun renderState(state: MainUiState) {
         val ctx = requireContext()
 
-        // DNS badge
-        binding.tvDnsBadge.text = "DNS ${state.settings.dnsProvider.primaryIp}"
-
         // Maintenance banner (Admin Panel controlled)
         val maintenance = state.appConfig.maintenanceMode
         binding.cardMaintenance.visibility = if (maintenance) View.VISIBLE else View.GONE
@@ -153,7 +149,7 @@ class HomeFragment : Fragment() {
             binding.tvAnnouncementMessage.text = ann.message
         }
 
-        // Banner ad placeholder slot (controlled by remote AdConfig)
+        // Banner ad placeholder slot (Admin controlled)
         if (viewModel.adManager.isBannerEnabled()) {
             binding.adBannerContainer.visibility = View.VISIBLE
             viewModel.adManager.attachBanner(binding.adBannerContainer)
@@ -161,26 +157,19 @@ class HomeFragment : Fragment() {
             binding.adBannerContainer.visibility = View.GONE
         }
 
-        // Selected server card with flag emoji
+        // Selected server: clean flag + country + speed
         val server = state.selectedServer
         if (server != null) {
             binding.tvSelectedCode.text = CountryFlags.toEmoji(server.countryShort)
             binding.tvSelectedServerName.text = server.countryLong
-            val pingText = server.pingMs?.let { getString(R.string.ping_ms_format, it) }
-                ?: getString(R.string.value_dash)
-            val speedText = getString(R.string.speed_mbps_format, server.speedMbps)
-            binding.tvSelectedServerMeta.text = "${server.protocolLabel} · $pingText · $speedText"
-            binding.tvStatProtocol.text = server.protocolLabel
-            binding.tvStatPing.text = pingText
+            binding.tvSelectedServerMeta.text = getString(R.string.speed_mbps_format, server.speedMbps)
         } else {
             binding.tvSelectedCode.text = "🌐"
             binding.tvSelectedServerName.text = getString(R.string.no_server_selected)
             binding.tvSelectedServerMeta.text = getString(R.string.value_dash)
-            binding.tvStatProtocol.text = getString(R.string.value_dash)
-            binding.tvStatPing.text = getString(R.string.value_dash)
         }
 
-        // VPN connection status visuals
+        // Connection status & live speed
         val status = state.vpnStatus
         val (accentColorRes, titleRes, hintText) = when (status.state) {
             VpnState.DISCONNECTED -> Triple(
@@ -221,18 +210,12 @@ class HomeFragment : Fragment() {
         )
         binding.tvStatusHint.text = hintText
 
-        // Live upload/download traffic while connected
         if (status.state == VpnState.CONNECTED) {
-            binding.tvTrafficStats.visibility = View.VISIBLE
-            binding.tvTrafficStats.text = getString(
-                R.string.traffic_stats_format,
-                CountryFlags.formatSpeed(status.speedInBytesPerSec),
-                CountryFlags.formatBytes(status.bytesIn),
-                CountryFlags.formatSpeed(status.speedOutBytesPerSec),
-                CountryFlags.formatBytes(status.bytesOut)
-            )
+            binding.tvDownloadSpeed.text = CountryFlags.formatSpeed(status.speedInBytesPerSec)
+            binding.tvUploadSpeed.text = CountryFlags.formatSpeed(status.speedOutBytesPerSec)
         } else {
-            binding.tvTrafficStats.visibility = View.GONE
+            binding.tvDownloadSpeed.text = "0 B/s"
+            binding.tvUploadSpeed.text = "0 B/s"
         }
 
         (binding.connectRing.background.mutate() as? GradientDrawable)?.setStroke(

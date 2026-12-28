@@ -30,6 +30,8 @@
     <string name="protocol_udp">UDP</string>
     <string name="protocol_tcp">TCP</string>
     <string name="stat_duration">Duration</string>
+    <string name="stat_download">Download</string>
+    <string name="stat_upload">Upload</string>
     <string name="stat_protocol">Protocol</string>
     <string name="stat_ping">Ping</string>
     <string name="ping_ms_format">%1$d ms</string>
@@ -40,9 +42,9 @@
     <!-- Servers Screen -->
     <string name="servers_title">Servers</string>
     <string name="servers_subtitle_loading">Loading servers…</string>
-    <string name="servers_subtitle_remote">Live list · %1$d OpenVPN servers</string>
-    <string name="servers_subtitle_cache">Cached list · %1$d OpenVPN servers</string>
-    <string name="servers_subtitle_seed">Offline fallback · %1$d sample servers</string>
+    <string name="servers_subtitle_remote">Live list · %1$d servers</string>
+    <string name="servers_subtitle_cache">Cached list · %1$d servers</string>
+    <string name="servers_subtitle_seed">Built-in list · %1$d servers</string>
     <string name="filter_all">All</string>
     <string name="filter_udp">UDP (Fast)</string>
     <string name="filter_tcp">TCP (Stable)</string>

@@ -6,7 +6,6 @@ import androidx.fragment.app.Fragment
 import com.novavpn.app.databinding.ActivityMainBinding
 import com.novavpn.app.ui.home.HomeFragment
 import com.novavpn.app.ui.servers.ServersFragment
-import com.novavpn.app.ui.settings.SettingsFragment
 
 class MainActivity : AppCompatActivity() {
 
@@ -21,7 +20,6 @@ class MainActivity : AppCompatActivity() {
             val target: Fragment = when (item.itemId) {
                 R.id.nav_home -> HomeFragment()
                 R.id.nav_servers -> ServersFragment()
-                R.id.nav_settings -> SettingsFragment()
                 else -> return@setOnItemSelectedListener false
             }
             replaceFragment(target)

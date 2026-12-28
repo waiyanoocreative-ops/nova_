@@ -25,9 +25,6 @@ class ServersFragment : Fragment() {
     private val binding get() = _binding!!
     private val viewModel: MainViewModel by activityViewModels()
     private lateinit var adapter: ServerAdapter
-    private var currentFilter: ProtocolFilter = ProtocolFilter.ALL
-
-    private enum class ProtocolFilter { ALL, UDP, TCP }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -45,7 +42,7 @@ class ServersFragment : Fragment() {
             viewModel.selectServer(server)
             Toast.makeText(
                 requireContext(),
-                getString(R.string.servers_selected_toast, server.name),
+                getString(R.string.servers_selected_toast, server.countryLong),
                 Toast.LENGTH_SHORT
             ).show()
             (activity as? MainActivity)?.openHomeTab()
@@ -68,19 +65,10 @@ class ServersFragment : Fragment() {
             viewModel.pingAllServers()
         }
 
-        binding.chipGroupProtocol.setOnCheckedStateChangeListener { _, checkedIds ->
-            currentFilter = when (checkedIds.firstOrNull()) {
-                R.id.chipUdp -> ProtocolFilter.UDP
-                R.id.chipTcp -> ProtocolFilter.TCP
-                else -> ProtocolFilter.ALL
-            }
-            applyFilterAndRender(viewModel.uiState.value)
-        }
-
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.uiState.collect { state ->
-                    applyFilterAndRender(state)
+                    renderState(state)
                     state.lastRefreshMessage?.let { msg ->
                         Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
                         viewModel.clearRefreshMessage()
@@ -90,7 +78,7 @@ class ServersFragment : Fragment() {
         }
     }
 
-    private fun applyFilterAndRender(state: MainUiState) {
+    private fun renderState(state: MainUiState) {
         binding.swipeRefresh.isRefreshing = state.isRefreshing
         binding.btnRefresh.isEnabled = !state.isRefreshing && !state.isPinging
         binding.btnPing.isEnabled = !state.isPinging && !state.isRefreshing && state.servers.isNotEmpty()
@@ -105,15 +93,9 @@ class ServersFragment : Fragment() {
         }
         binding.tvServersSubtitle.text = getString(subtitleRes, state.servers.size)
 
-        val filtered = when (currentFilter) {
-            ProtocolFilter.ALL -> state.servers
-            ProtocolFilter.UDP -> state.servers.filter { it.isUdp }
-            ProtocolFilter.TCP -> state.servers.filter { !it.isUdp }
-        }
-
         adapter.setSelectedServerId(state.selectedServer?.id)
-        adapter.submitList(filtered)
-        binding.tvEmpty.visibility = if (filtered.isEmpty()) View.VISIBLE else View.GONE
+        adapter.submitList(state.servers)
+        binding.tvEmpty.visibility = if (state.servers.isEmpty()) View.VISIBLE else View.GONE
     }
 
     override fun onDestroyView() {

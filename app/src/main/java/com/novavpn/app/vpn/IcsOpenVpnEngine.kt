@@ -256,9 +256,11 @@ class IcsOpenVpnEngine(private val appContext: Context) : VpnEngine {
         if (!isLegacy) return rawOvpn
         val sb = StringBuilder(rawOvpn.trimEnd())
         sb.append('\n')
-        if (!rawOvpn.contains("data-ciphers", ignoreCase = true)) {
-            sb.append("data-ciphers AES-256-GCM:AES-128-GCM:CHACHA20-POLY1305:AES-128-CBC:AES-256-CBC\n")
+        if (!rawOvpn.contains("data-ciphers-fallback", ignoreCase = true)) {
             sb.append("data-ciphers-fallback AES-128-CBC\n")
+        }
+        if (!rawOvpn.contains("data-ciphers ", ignoreCase = true)) {
+            sb.append("data-ciphers AES-256-GCM:AES-128-GCM:CHACHA20-POLY1305:AES-128-CBC:AES-256-CBC\n")
         }
         return sb.toString()
     }

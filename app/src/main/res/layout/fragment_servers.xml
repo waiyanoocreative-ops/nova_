@@ -6,7 +6,7 @@
     android:background="@color/nova_bg"
     android:orientation="vertical"
     android:paddingHorizontal="16dp"
-    android:paddingTop="20dp">
+    android:paddingTop="24dp">
 
     <!-- Header -->
     <LinearLayout
@@ -61,44 +61,11 @@
             app:cornerRadius="12dp" />
     </LinearLayout>
 
-    <!-- Protocol Filter Chips -->
-    <com.google.android.material.chip.ChipGroup
-        android:id="@+id/chipGroupProtocol"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        app:selectionRequired="true"
-        app:singleLine="true"
-        app:singleSelection="true">
-
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chipAll"
-            style="@style/Widget.Material3.Chip.Filter"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:checked="true"
-            android:text="@string/filter_all" />
-
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chipUdp"
-            style="@style/Widget.Material3.Chip.Filter"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/filter_udp" />
-
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chipTcp"
-            style="@style/Widget.Material3.Chip.Filter"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/filter_tcp" />
-    </com.google.android.material.chip.ChipGroup>
-
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
         android:id="@+id/swipeRefresh"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="14dp"
         android:layout_weight="1">
 
         <FrameLayout
