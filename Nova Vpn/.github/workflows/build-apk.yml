@@ -1,0 +1,58 @@
+name: Build NovaVPN APKs
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - 'data/servers.json'
+      - 'data/app_config.json'
+      - '**.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-debug-apks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Setup Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build NovaVPN and Admin Panel debug APKs
+        run: |
+          gradle :app:assembleDebug :admin-app:assembleDebug \
+            -PNOVAVPN_SERVERS_URL="https://raw.githubusercontent.com/${{ github.repository }}/${{ github.ref_name }}/data/servers.json" \
+            -PNOVAVPN_CONFIG_URL="https://raw.githubusercontent.com/${{ github.repository }}/${{ github.ref_name }}/data/app_config.json" \
+            --no-daemon
+
+      - name: Upload NovaVPN APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NovaVPN-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          retention-days: 14
+
+      - name: Upload NovaVPN Admin APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NovaVPN-Admin-debug-apk
+          path: admin-app/build/outputs/apk/debug/*.apk
+          retention-days: 14
