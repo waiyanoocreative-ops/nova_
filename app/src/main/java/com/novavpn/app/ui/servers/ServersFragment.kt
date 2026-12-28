@@ -65,6 +65,17 @@ class ServersFragment : Fragment() {
             viewModel.pingAllServers()
         }
 
+        binding.cardAutoFastest.setOnClickListener {
+            val fastest = viewModel.uiState.value.servers.firstOrNull() ?: return@setOnClickListener
+            viewModel.selectServer(fastest)
+            Toast.makeText(
+                requireContext(),
+                getString(R.string.servers_selected_toast, "${fastest.countryLong} (Auto Fastest)"),
+                Toast.LENGTH_SHORT
+            ).show()
+            (activity as? MainActivity)?.openHomeTab()
+        }
+
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.uiState.collect { state ->

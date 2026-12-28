@@ -14,6 +14,7 @@
 'use strict';
 
 const fs = require('fs');
+const net = require('net');
 const path = require('path');
 
 const ROOT_DIR = path.resolve(__dirname, '..');
@@ -301,14 +302,54 @@ function parseServers(csvText, config) {
   };
 }
 
+async function probeTcp(host, port, timeoutMs = 2500) {
+  return new Promise((resolve) => {
+    const socket = new net.Socket();
+    const start = Date.now();
+    let settled = false;
+    const finish = (ok) => {
+      if (settled) return;
+      settled = true;
+      socket.destroy();
+      resolve(ok ? Math.max(1, Date.now() - start) : null);
+    };
+    socket.setTimeout(timeoutMs);
+    socket.once('connect', () => finish(true));
+    socket.once('timeout', () => finish(false));
+    socket.once('error', () => finish(false));
+    socket.connect(port, host);
+  });
+}
+
+async function filterHealthyServers(candidates, concurrency = 10) {
+  const results = [];
+  for (let i = 0; i < candidates.length; i += concurrency) {
+    const batch = candidates.slice(i, i + concurrency);
+    const probed = await Promise.all(
+      batch.map(async (srv) => {
+        const latency = await probeTcp(srv.ip, srv.port, 2500);
+        if (latency === null) return null;
+        return { ...srv, pingMs: srv.pingMs ?? latency };
+      })
+    );
+    for (const item of probed) {
+      if (item) results.push(item);
+    }
+  }
+  return results;
+}
+
 async function main() {
   const config = loadConfig();
   console.log(`[info] Fetching VPN Gate CSV (maxServers=${config.maxServers}, preferUdp=${config.preferUdp})...`);
 
   const { text, sourceUrl } = await fetchCsvText();
-  const { totalCandidates, selected } = parseServers(text, config);
+  const { totalCandidates, selected: rawSelected } = parseServers(text, config);
 
-  console.log(`[info] Parsed ${totalCandidates} valid OpenVPN candidates, keeping top ${selected.length}.`);
+  console.log(`[info] Parsed ${totalCandidates} valid OpenVPN candidates, health-checking ${rawSelected.length} diverse picks...`);
+  const healthy = await filterHealthyServers(rawSelected);
+  const selected = healthy.length >= Math.min(5, rawSelected.length) ? healthy : rawSelected;
+  console.log(`[info] Health check passed: ${healthy.length}/${rawSelected.length} reachable. Keeping ${selected.length}.`);
 
   if (selected.length === 0) {
     console.warn('[warn] Zero servers parsed. Keeping existing data/servers.json untouched.');

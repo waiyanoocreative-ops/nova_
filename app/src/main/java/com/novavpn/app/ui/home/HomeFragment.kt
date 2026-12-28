@@ -2,9 +2,11 @@ package com.novavpn.app.ui.home
 
 import android.Manifest
 import android.app.Activity
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.drawable.GradientDrawable
+import android.net.Uri
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
@@ -20,6 +22,8 @@ import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.novavpn.app.BuildConfig
 import com.novavpn.app.MainActivity
 import com.novavpn.app.MainUiState
 import com.novavpn.app.MainViewModel
@@ -39,6 +43,7 @@ class HomeFragment : Fragment() {
     private val binding get() = _binding!!
     private val viewModel: MainViewModel by activityViewModels()
     private var timerJob: Job? = null
+    private var updateDialogShown = false
 
     private val vpnPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -149,6 +154,9 @@ class HomeFragment : Fragment() {
             binding.tvAnnouncementTitle.text = ann.title.ifBlank { "Notice" }
             binding.tvAnnouncementMessage.text = ann.message
         }
+
+        // In-app Update Available popup (Admin Panel controlled via minVersionCode / latestVersionName)
+        maybeShowUpdateDialog(state.appConfig.minVersionCode, state.appConfig.latestVersionName)
 
         // Banner ad placeholder slot (Admin controlled)
         if (viewModel.adManager.isBannerEnabled()) {
@@ -271,6 +279,48 @@ class HomeFragment : Fragment() {
                 delay(1000L)
             }
         }
+    }
+
+    private fun maybeShowUpdateDialog(minVersionCode: Int, latestVersionName: String) {
+        if (updateDialogShown || !isAdded) return
+        val needsForceUpdate = BuildConfig.VERSION_CODE < minVersionCode
+        val hasOptionalUpdate = isNewerVersion(latestVersionName, BuildConfig.VERSION_NAME)
+        if (!needsForceUpdate && !hasOptionalUpdate) return
+        updateDialogShown = true
+        val ctx = requireContext()
+        MaterialAlertDialogBuilder(ctx)
+            .setTitle(R.string.update_title)
+            .setMessage(getString(R.string.update_message, latestVersionName.ifBlank { "latest" }))
+            .setCancelable(!needsForceUpdate)
+            .setPositiveButton(R.string.update_now) { _, _ ->
+                runCatching {
+                    startActivity(
+                        Intent(
+                            Intent.ACTION_VIEW,
+                            Uri.parse("https://github.com/waiyanoocreative-ops/nova_/releases/latest")
+                        )
+                    )
+                }
+            }
+            .apply {
+                if (!needsForceUpdate) {
+                    setNegativeButton(R.string.update_later, null)
+                }
+            }
+            .show()
+    }
+
+    private fun isNewerVersion(remote: String, local: String): Boolean {
+        if (remote.isBlank() || remote == local) return false
+        val rParts = remote.split(".").mapNotNull { it.toIntOrNull() }
+        val lParts = local.split(".").mapNotNull { it.toIntOrNull() }
+        val maxLen = maxOf(rParts.size, lParts.size)
+        for (i in 0 until maxLen) {
+            val r = rParts.getOrElse(i) { 0 }
+            val l = lParts.getOrElse(i) { 0 }
+            if (r != l) return r > l
+        }
+        return false
     }
 
     override fun onDestroyView() {

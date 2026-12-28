@@ -53,6 +53,12 @@
     <string name="pinging_servers">Pinging…</string>
     <string name="servers_ping_complete">Live ping test complete · sorted fastest first.</string>
     <string name="servers_empty">No matching servers found.</string>
+    <string name="auto_fastest_title">Auto Fastest</string>
+    <string name="auto_fastest_desc">Pick the strongest green server automatically</string>
+    <string name="update_title">Update Available</string>
+    <string name="update_message">NovaVPN v%1$s is ready. Update for the latest improvements and faster connections.</string>
+    <string name="update_now">Update</string>
+    <string name="update_later">Later</string>
     <string name="servers_selected_toast">Selected: %1$s</string>
     <string name="servers_refreshed_remote">Updated from GitHub server list.</string>
     <string name="servers_refreshed_fallback">Using offline fallback (remote URL not configured or unreachable).</string>
