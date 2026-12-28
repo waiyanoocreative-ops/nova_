@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-27T00:00:00.000Z",
+  "updatedAt": "2026-12-28T18:34:59.244012Z",
   "minVersionCode": 1,
   "latestVersionName": "1.0.0",
   "maintenanceMode": false,
@@ -22,7 +22,7 @@
   "serverControl": {
     "pinnedIds": [],
     "blockedIds": [],
-    "maxServers": 30,
+    "maxServers": 99,
     "preferUdp": true
   }
 }
