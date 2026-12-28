@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NovaVPN</string>
+    <string name="app_tagline">Fast. Private. Lightweight.</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_servers">Servers</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Home Screen -->
+    <string name="status_disconnected">Not Protected</string>
+    <string name="status_connecting">Connecting…</string>
+    <string name="status_connected">Protected</string>
+    <string name="status_disconnecting">Disconnecting…</string>
+    <string name="status_error">Connection Error</string>
+    <string name="status_hint_disconnected">Tap the power button to connect</string>
+    <string name="status_hint_connecting">Preparing tunnel…</string>
+    <string name="status_hint_connected">Phase 1 preview tunnel is active</string>
+    <string name="status_hint_disconnecting">Closing tunnel safely…</string>
+    <string name="selected_server_label">Selected Location</string>
+    <string name="change_server">Change</string>
+    <string name="no_server_selected">Choose a server</string>
+    <string name="phase1_vpn_note">Preview Mode: Ready for OpenVPN engine (ics-openvpn) integration in Phase 2.</string>
+    <string name="ad_placeholder_label">Ad Space (Disabled — Controlled by Admin Config)</string>
+    <string name="maintenance_title">Maintenance Mode</string>
+    <string name="announcement_dismiss">Dismiss</string>
+    <string name="protocol_udp">UDP</string>
+    <string name="protocol_tcp">TCP</string>
+    <string name="stat_duration">Duration</string>
+    <string name="stat_protocol">Protocol</string>
+    <string name="stat_ping">Ping</string>
+    <string name="ping_ms_format">%1$d ms</string>
+    <string name="speed_mbps_format">%1$.1f Mbps</string>
+    <string name="value_dash">—</string>
+    <string name="content_desc_connect">Toggle VPN connection</string>
+
+    <!-- Servers Screen -->
+    <string name="servers_title">Servers</string>
+    <string name="servers_subtitle_loading">Loading servers…</string>
+    <string name="servers_subtitle_remote">Live list · %1$d OpenVPN servers</string>
+    <string name="servers_subtitle_cache">Cached list · %1$d OpenVPN servers</string>
+    <string name="servers_subtitle_seed">Offline fallback · %1$d sample servers</string>
+    <string name="filter_all">All</string>
+    <string name="filter_udp">UDP (Fast)</string>
+    <string name="filter_tcp">TCP (Stable)</string>
+    <string name="refresh_servers">Refresh</string>
+    <string name="servers_empty">No matching servers found.</string>
+    <string name="servers_selected_toast">Selected: %1$s</string>
+    <string name="servers_refreshed_remote">Updated from GitHub server list.</string>
+    <string name="servers_refreshed_fallback">Using offline fallback (remote URL not configured or unreachable).</string>
+    <string name="pinned_badge">PINNED</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_network">Network &amp; Routing</string>
+    <string name="settings_dns_title">DNS Server</string>
+    <string name="settings_dns_subtitle">Select your preferred DNS resolver</string>
+    <string name="dns_cloudflare">Cloudflare (1.1.1.1) — Fastest</string>
+    <string name="dns_google">Google (8.8.8.8) — Reliable</string>
+    <string name="dns_quad9">Quad9 (9.9.9.9) — Privacy &amp; Security</string>
+    <string name="settings_prefer_udp_title">Prefer UDP Protocol</string>
+    <string name="settings_prefer_udp_desc">Lower latency &amp; higher speed when available</string>
+    <string name="settings_lan_bypass_title">Bypass LAN</string>
+    <string name="settings_lan_bypass_desc">Allow local Wi-Fi devices (printers, casting) directly</string>
+    <string name="settings_split_tunnel_title">Split Tunneling</string>
+    <string name="settings_split_tunnel_desc">Choose installed apps that bypass the VPN tunnel</string>
+    <string name="split_tunnel_pick_apps">Select bypassed apps (%1$d selected)</string>
+    <string name="split_tunnel_dialog_title">Bypass VPN for selected apps</string>
+    <string name="split_tunnel_no_apps">No user-installed apps found.</string>
+    <string name="save">Save</string>
+    <string name="settings_section_engine">Engine &amp; Backend</string>
+    <string name="settings_engine_title">VPN Engine</string>
+    <string name="settings_engine_desc">StubPreviewEngine · Modular interface ready for ics-openvpn (vpn/vpn auth, legacy CBC cipher fallback)</string>
+    <string name="settings_ads_title">Ads Status</string>
+    <string name="settings_ads_desc_off">Disabled (controlled remotely via Admin config)</string>
+    <string name="settings_ads_desc_on">Enabled in remote config (SDK not bundled in Phase 1)</string>
+    <string name="settings_version_format">NovaVPN v%1$s (%2$d)</string>
+    <string name="settings_about_desc">Original dark UI · Free GitHub Actions backend · Zero Cloudflare infrastructure</string>
+</resources>

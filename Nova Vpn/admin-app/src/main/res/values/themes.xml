@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.NovaAdmin" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:windowBackground">@color/admin_bg</item>
+        <item name="android:statusBarColor">@color/admin_bg</item>
+        <item name="android:navigationBarColor">@color/admin_surface</item>
+        <item name="colorPrimary">@color/admin_primary</item>
+        <item name="colorOnPrimary">@color/admin_on_primary</item>
+        <item name="colorSurface">@color/admin_surface</item>
+        <item name="colorOnSurface">@color/admin_text_primary</item>
+        <item name="colorOutline">@color/admin_outline</item>
+        <item name="colorError">@color/admin_error</item>
+    </style>
+</resources>

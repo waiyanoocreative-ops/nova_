@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-27T00:00:00.000Z",
+  "minVersionCode": 1,
+  "latestVersionName": "1.0.0",
+  "maintenanceMode": false,
+  "maintenanceMessage": "",
+  "announcement": {
+    "enabled": false,
+    "title": "",
+    "message": "",
+    "url": ""
+  },
+  "ads": {
+    "enabled": false,
+    "provider": "none",
+    "bannerEnabled": false,
+    "interstitialEnabled": false,
+    "rewardedEnabled": false,
+    "interstitialCooldownSeconds": 180
+  },
+  "serverControl": {
+    "pinnedIds": [],
+    "blockedIds": [],
+    "maxServers": 30,
+    "preferUdp": true
+  }
+}
