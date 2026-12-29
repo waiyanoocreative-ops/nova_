@@ -7,21 +7,24 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import java.net.DatagramPacket
+import java.net.DatagramSocket
+import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
 import kotlin.random.Random
 
 /**
- * Real OpenVPN handshake latency checker.
+ * Real OpenVPN handshake latency checker for BOTH TCP and UDP servers.
  *
- * For TCP OpenVPN servers, sends a real 16-byte `P_CONTROL_HARD_RESET_CLIENT_V2` packet
- * and waits for `P_CONTROL_HARD_RESET_SERVER_V2` (opcode 8).
- * This catches servers that open TCP but are silently overloaded or blocked by ISP DPI.
+ * Sends a real `P_CONTROL_HARD_RESET_CLIENT_V2` packet and waits for
+ * `P_CONTROL_HARD_RESET_SERVER_V2` (opcode 8).
+ * Immediately filters out dead, overloaded, or ISP-blocked servers.
  */
 object PingHelper {
 
     private const val CONNECT_TIMEOUT_MS = 2000
-    private const val READ_TIMEOUT_MS = 2500
+    private const val READ_TIMEOUT_MS = 2200
     private const val MAX_CONCURRENT = 6
 
     suspend fun measureAll(servers: List<VpnServer>): Map<String, Int?> = coroutineScope {
@@ -30,42 +33,48 @@ object PingHelper {
             async(Dispatchers.IO) {
                 semaphore.withPermit {
                     server.id to if (server.isUdp) {
-                        measureTcpPingMs(server.ip, server.port)
+                        measureOpenVpnUdpMs(server.ip, server.port)
                     } else {
-                        measureOpenVpnHandshakeMs(server.ip, server.port)
+                        measureOpenVpnTcpMs(server.ip, server.port)
                     }
                 }
             }
         }.awaitAll().toMap()
     }
 
-    private fun buildOpenVpnResetProbe(): ByteArray {
-        val buf = ByteArray(16)
-        buf[0] = 0x00 // length hi (14 bytes)
-        buf[1] = 0x0E // length lo
-        buf[2] = 0x38 // opcode 7 (HARD_RESET_CLIENT_V2) << 3 | key_id 0
-        for (i in 3..10) {
+    private fun buildOpenVpnResetPayload(): ByteArray {
+        val buf = ByteArray(14)
+        buf[0] = 0x38 // opcode 7 (HARD_RESET_CLIENT_V2) << 3 | key_id 0
+        for (i in 1..8) {
             buf[i] = Random.nextInt(256).toByte()
         }
-        buf[11] = 0x00 // ack count = 0
-        // packet id = 0 (bytes 12..15 already zero)
+        buf[9] = 0x00 // ack count = 0
         return buf
     }
 
-    private suspend fun measureOpenVpnHandshakeMs(host: String, port: Int): Int? =
+    private fun buildOpenVpnTcpProbe(): ByteArray {
+        val payload = buildOpenVpnResetPayload()
+        val buf = ByteArray(16)
+        buf[0] = 0x00
+        buf[1] = payload.size.toByte()
+        System.arraycopy(payload, 0, buf, 2, payload.size)
+        return buf
+    }
+
+    private suspend fun measureOpenVpnUdpMs(host: String, port: Int): Int? =
         withContext(Dispatchers.IO) {
             if (host.isBlank() || host == "0.0.0.0" || port !in 1..65535) return@withContext null
             val startNs = System.nanoTime()
             return@withContext try {
-                Socket().use { socket ->
+                DatagramSocket().use { socket ->
                     socket.soTimeout = READ_TIMEOUT_MS
-                    socket.connect(InetSocketAddress(host, port), CONNECT_TIMEOUT_MS)
-                    val out = socket.getOutputStream()
-                    out.write(buildOpenVpnResetProbe())
-                    out.flush()
-                    val resp = ByteArray(64)
-                    val read = socket.getInputStream().read(resp)
-                    if (read >= 3 && ((resp[2].toInt() and 0xFF) shr 3) == 8) {
+                    val addr = InetAddress.getByName(host)
+                    val probe = buildOpenVpnResetPayload()
+                    socket.send(DatagramPacket(probe, probe.size, addr, port))
+                    val recvBuf = ByteArray(64)
+                    val recvPkt = DatagramPacket(recvBuf, recvBuf.size)
+                    socket.receive(recvPkt)
+                    if (recvPkt.length >= 1 && ((recvBuf[0].toInt() and 0xFF) shr 3) == 8) {
                         ((System.nanoTime() - startNs) / 1_000_000L).toInt().coerceAtLeast(1)
                     } else {
                         null
@@ -76,15 +85,25 @@ object PingHelper {
             }
         }
 
-    private suspend fun measureTcpPingMs(host: String, port: Int): Int? =
+    private suspend fun measureOpenVpnTcpMs(host: String, port: Int): Int? =
         withContext(Dispatchers.IO) {
             if (host.isBlank() || host == "0.0.0.0" || port !in 1..65535) return@withContext null
             val startNs = System.nanoTime()
             return@withContext try {
                 Socket().use { socket ->
+                    socket.soTimeout = READ_TIMEOUT_MS
                     socket.connect(InetSocketAddress(host, port), CONNECT_TIMEOUT_MS)
+                    val out = socket.getOutputStream()
+                    out.write(buildOpenVpnTcpProbe())
+                    out.flush()
+                    val resp = ByteArray(64)
+                    val read = socket.getInputStream().read(resp)
+                    if (read >= 3 && ((resp[2].toInt() and 0xFF) shr 3) == 8) {
+                        ((System.nanoTime() - startNs) / 1_000_000L).toInt().coerceAtLeast(1)
+                    } else {
+                        null
+                    }
                 }
-                ((System.nanoTime() - startNs) / 1_000_000L).toInt().coerceAtLeast(1)
             } catch (_: Exception) {
                 null
             }

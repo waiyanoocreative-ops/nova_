@@ -291,7 +291,7 @@ class IcsOpenVpnEngine(private val appContext: Context) : VpnEngine {
             sb.append("connect-retry-max 2\n")
         }
         if (!cleaned.contains("server-poll-timeout", ignoreCase = true)) {
-            sb.append("server-poll-timeout 10\n")
+            sb.append("server-poll-timeout 7\n")
         }
         if (!cleaned.contains("pull-filter ignore \"dhcp-option DNS\"", ignoreCase = true)) {
             sb.append("pull-filter ignore \"dhcp-option DNS\"\n")

@@ -375,7 +375,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     companion object {
         private const val MAX_FAILOVER_SERVERS = 5
-        private const val WAIT_REPLY_TIMEOUT_MS = 12_000L
-        private const val AUTH_TIMEOUT_MS = 25_000L
+        private const val WAIT_REPLY_TIMEOUT_MS = 8_000L
+        private const val AUTH_TIMEOUT_MS = 20_000L
     }
 }

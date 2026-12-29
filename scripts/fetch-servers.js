@@ -13,6 +13,7 @@
 
 'use strict';
 
+const dgram = require('dgram');
 const fs = require('fs');
 const net = require('net');
 const path = require('path');
@@ -305,16 +306,52 @@ function parseServers(csvText, config) {
   };
 }
 
-// Real OpenVPN TCP handshake probe: sends P_CONTROL_HARD_RESET_CLIENT_V2
-// and checks for P_CONTROL_HARD_RESET_SERVER_V2 (opcode 8).
-function buildOpenVpnTcpResetProbe() {
-  const buf = Buffer.alloc(16);
-  buf.writeUInt16BE(14, 0); // payload length = 14 bytes
-  buf[2] = 0x38;            // opcode 7 (HARD_RESET_CLIENT_V2) << 3 | key_id 0
-  for (let i = 3; i < 11; i++) buf[i] = Math.floor(Math.random() * 256); // 8-byte session id
-  buf[11] = 0x00;           // ack count = 0
-  buf.writeUInt32BE(0, 12); // packet id = 0
+// Real OpenVPN handshake probe (both TCP and UDP):
+// sends P_CONTROL_HARD_RESET_CLIENT_V2 and waits for P_CONTROL_HARD_RESET_SERVER_V2 (opcode 8).
+function buildOpenVpnResetPayload() {
+  const buf = Buffer.alloc(14);
+  buf[0] = 0x38;            // opcode 7 (HARD_RESET_CLIENT_V2) << 3 | key_id 0
+  for (let i = 1; i < 9; i++) buf[i] = Math.floor(Math.random() * 256); // 8-byte session id
+  buf[9] = 0x00;            // ack count = 0
+  buf.writeUInt32BE(0, 10); // packet id = 0
   return buf;
+}
+
+function buildOpenVpnTcpResetProbe() {
+  const payload = buildOpenVpnResetPayload();
+  const buf = Buffer.alloc(16);
+  buf.writeUInt16BE(payload.length, 0);
+  payload.copy(buf, 2);
+  return buf;
+}
+
+async function probeOpenVpnUdp(host, port, timeoutMs = 2500) {
+  return new Promise((resolve) => {
+    const sock = dgram.createSocket('udp4');
+    const start = Date.now();
+    let settled = false;
+    let timer;
+    const finish = (latency) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try { sock.close(); } catch {}
+      resolve(latency);
+    };
+    timer = setTimeout(() => finish(null), timeoutMs);
+    sock.once('message', (msg) => {
+      if (msg && msg.length >= 1 && (msg[0] >> 3) === 8) {
+        finish(Math.max(1, Date.now() - start));
+      } else {
+        finish(null);
+      }
+    });
+    sock.once('error', () => finish(null));
+    const probe = buildOpenVpnResetPayload();
+    sock.send(probe, port, host, (err) => {
+      if (err) finish(null);
+    });
+  });
 }
 
 async function probeOpenVpnTcp(host, port, timeoutMs = 3000) {
@@ -345,14 +382,15 @@ async function probeOpenVpnTcp(host, port, timeoutMs = 3000) {
   });
 }
 
-async function filterHealthyServers(candidates, concurrency = 10) {
+async function filterHealthyServers(candidates, concurrency = 12) {
   const results = [];
   for (let i = 0; i < candidates.length; i += concurrency) {
     const batch = candidates.slice(i, i + concurrency);
     const probed = await Promise.all(
       batch.map(async (srv) => {
-        if (srv.protocol !== 'tcp') return srv;
-        const latency = await probeOpenVpnTcp(srv.ip, srv.port, 3000);
+        const latency = srv.protocol === 'udp'
+          ? await probeOpenVpnUdp(srv.ip, srv.port, 2500)
+          : await probeOpenVpnTcp(srv.ip, srv.port, 3000);
         if (latency === null) return null;
         return { ...srv, pingMs: latency };
       })
