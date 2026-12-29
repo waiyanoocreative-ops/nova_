@@ -17,6 +17,12 @@
     <string name="status_hint_disconnected">Tap the power button to connect</string>
     <string name="status_hint_connecting">Preparing tunnel…</string>
     <string name="status_hint_connected">Your connection is encrypted and protected</string>
+    <string name="home_hero_disconnected">Connect to\nNetwork</string>
+    <string name="home_hero_connected">Protected\nNetwork</string>
+    <string name="home_connecting_label">Connection</string>
+    <string name="home_time_label">Time</string>
+    <string name="home_location_label">Location</string>
+    <string name="home_all_locations">All</string>
     <string name="status_hint_disconnecting">Closing tunnel safely…</string>
     <string name="selected_server_label">Selected Location</string>
     <string name="change_server">Change</string>

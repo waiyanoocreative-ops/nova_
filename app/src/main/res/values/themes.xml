@@ -3,7 +3,7 @@
     <style name="Theme.NovaVPN" parent="Theme.Material3.Dark.NoActionBar">
         <item name="android:windowBackground">@color/nova_bg</item>
         <item name="android:statusBarColor">@color/nova_bg</item>
-        <item name="android:navigationBarColor">@color/nova_surface</item>
+        <item name="android:navigationBarColor">@color/nova_bg</item>
         <item name="colorPrimary">@color/nova_primary</item>
         <item name="colorOnPrimary">@color/nova_on_primary</item>
         <item name="colorSecondary">@color/nova_connected</item>
@@ -14,6 +14,14 @@
     </style>
 
     <style name="NovaBottomNavIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
-        <item name="android:color">#163042</item>
+        <item name="android:color">@color/nova_text_primary</item>
+        <item name="android:width">108dp</item>
+        <item name="android:height">44dp</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.NovaPill</item>
+    </style>
+
+    <style name="ShapeAppearance.NovaPill" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
     </style>
 </resources>

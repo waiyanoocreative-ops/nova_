@@ -1,25 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- NovaVPN Original Dark Palette -->
-    <color name="nova_bg">#0A0E17</color>
-    <color name="nova_surface">#121826</color>
-    <color name="nova_surface_elevated">#1A2234</color>
-    <color name="nova_outline">#253047</color>
+    <!-- NovaVPN Original Dark Obsidian + Electric Lime Palette -->
+    <color name="nova_bg">#141519</color>
+    <color name="nova_surface">#1E2026</color>
+    <color name="nova_surface_elevated">#262932</color>
+    <color name="nova_outline">#323540</color>
 
-    <color name="nova_primary">#22D3EE</color>
-    <color name="nova_primary_dark">#0891B2</color>
-    <color name="nova_on_primary">#06121A</color>
+    <color name="nova_primary">#D8FA00</color>
+    <color name="nova_primary_dark">#B4D100</color>
+    <color name="nova_on_primary">#141519</color>
 
-    <color name="nova_connected">#10B981</color>
+    <color name="nova_connected">#22C55E</color>
     <color name="nova_connecting">#F59E0B</color>
     <color name="nova_error">#F43F5E</color>
 
-    <color name="nova_text_primary">#F1F5F9</color>
-    <color name="nova_text_secondary">#94A3B8</color>
-    <color name="nova_text_muted">#64748B</color>
+    <color name="nova_text_primary">#FFFFFF</color>
+    <color name="nova_text_secondary">#8E929E</color>
+    <color name="nova_text_muted">#636773</color>
 
-    <color name="nova_udp_badge_bg">#12343B</color>
-    <color name="nova_udp_badge_text">#22D3EE</color>
+    <color name="nova_lime_card_badge_bg">#22141519</color>
+    <color name="nova_lime_card_text">#141519</color>
+    <color name="nova_lime_card_subtext">#4A5210</color>
+
+    <color name="nova_udp_badge_bg">#242A12</color>
+    <color name="nova_udp_badge_text">#D8FA00</color>
     <color name="nova_tcp_badge_bg">#2E2513</color>
     <color name="nova_tcp_badge_text">#FBBF24</color>
 </resources>

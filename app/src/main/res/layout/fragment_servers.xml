@@ -46,8 +46,9 @@
             android:layout_height="40dp"
             android:layout_marginEnd="6dp"
             android:text="@string/ping_servers"
+            android:textColor="@color/nova_primary"
             android:textSize="12sp"
-            app:cornerRadius="12dp"
+            app:cornerRadius="20dp"
             app:strokeColor="@color/nova_primary" />
 
         <com.google.android.material.button.MaterialButton
@@ -56,9 +57,10 @@
             android:layout_width="wrap_content"
             android:layout_height="40dp"
             android:text="@string/refresh_servers"
+            android:textColor="@color/nova_text_primary"
             android:textSize="12sp"
             app:backgroundTint="@color/nova_surface_elevated"
-            app:cornerRadius="12dp" />
+            app:cornerRadius="20dp" />
     </LinearLayout>
 
     <!-- One-Tap Auto Fastest Card -->
@@ -66,14 +68,13 @@
         android:id="@+id/cardAutoFastest"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="14dp"
         android:clickable="true"
         android:focusable="true"
-        app:cardBackgroundColor="#0F2A26"
-        app:cardCornerRadius="14dp"
-        app:rippleColor="#2210B981"
-        app:strokeColor="@color/nova_connected"
-        app:strokeWidth="1dp">
+        app:cardBackgroundColor="@color/nova_primary"
+        app:cardCornerRadius="20dp"
+        app:rippleColor="#22000000"
+        app:strokeWidth="0dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -85,7 +86,7 @@
             <TextView
                 android:layout_width="40dp"
                 android:layout_height="40dp"
-                android:background="@drawable/bg_badge"
+                android:background="@drawable/bg_pill_dark"
                 android:gravity="center"
                 android:text="⚡"
                 android:textSize="20sp" />
@@ -101,7 +102,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/auto_fastest_title"
-                    android:textColor="@color/nova_connected"
+                    android:textColor="@color/nova_lime_card_text"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
@@ -110,7 +111,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:text="@string/auto_fastest_desc"
-                    android:textColor="@color/nova_text_secondary"
+                    android:textColor="@color/nova_lime_card_subtext"
                     android:textSize="12sp" />
             </LinearLayout>
 
@@ -118,7 +119,8 @@
                 android:layout_width="18dp"
                 android:layout_height="18dp"
                 android:contentDescription="@null"
-                android:src="@drawable/ic_chevron_right" />
+                android:src="@drawable/ic_chevron_right"
+                app:tint="@color/nova_lime_card_text" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 

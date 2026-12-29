@@ -10,45 +10,51 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingHorizontal="20dp"
         android:paddingTop="28dp"
-        android:paddingBottom="18dp">
+        android:paddingBottom="10dp">
 
-        <!-- Simple Brand Header -->
+        <!-- Stacked Bold Header -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <ImageView
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:contentDescription="@string/app_name"
-                android:src="@drawable/ic_nova_logo" />
+            android:gravity="top"
+            android:orientation="horizontal"
+            android:paddingHorizontal="22dp">
 
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
                 android:layout_weight="1"
                 android:orientation="vertical">
 
                 <TextView
+                    android:id="@+id/tvStatusTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/app_name"
+                    android:includeFontPadding="false"
+                    android:lineSpacingExtra="2dp"
+                    android:text="@string/home_hero_disconnected"
                     android:textColor="@color/nova_text_primary"
-                    android:textSize="22sp"
+                    android:textSize="32sp"
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/tvSelectedCountryHeader"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/app_tagline"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/no_server_selected"
                     android:textColor="@color/nova_text_secondary"
-                    android:textSize="12sp" />
+                    android:textSize="26sp"
+                    android:textStyle="normal" />
             </LinearLayout>
+
+            <ImageView
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_marginTop="4dp"
+                android:contentDescription="@string/app_name"
+                android:src="@drawable/ic_nova_logo" />
         </LinearLayout>
 
         <!-- Remote Maintenance Banner (Admin controlled) -->
@@ -56,10 +62,11 @@
             android:id="@+id/cardMaintenance"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginHorizontal="22dp"
+            android:layout_marginTop="14dp"
             android:visibility="gone"
             app:cardBackgroundColor="#2E151B"
-            app:cardCornerRadius="14dp"
+            app:cardCornerRadius="16dp"
             app:strokeColor="@color/nova_error"
             app:strokeWidth="1dp">
 
@@ -92,10 +99,11 @@
             android:id="@+id/cardAnnouncement"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginHorizontal="22dp"
+            android:layout_marginTop="12dp"
             android:visibility="gone"
             app:cardBackgroundColor="@color/nova_surface_elevated"
-            app:cardCornerRadius="14dp"
+            app:cardCornerRadius="16dp"
             app:strokeColor="@color/nova_primary"
             app:strokeWidth="1dp">
 
@@ -141,265 +149,177 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Center One-Tap Connect Button -->
+        <!-- Center One-Tap Power Button with Concentric Glow Rings -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
             android:gravity="center"
             android:orientation="vertical"
-            android:paddingVertical="32dp">
+            android:paddingVertical="18dp">
 
             <FrameLayout
                 android:id="@+id/connectButtonContainer"
-                android:layout_width="220dp"
-                android:layout_height="220dp"
+                android:layout_width="248dp"
+                android:layout_height="248dp"
                 android:clickable="true"
                 android:contentDescription="@string/content_desc_connect"
                 android:focusable="true">
 
                 <View
                     android:id="@+id/connectGlow"
-                    android:layout_width="220dp"
-                    android:layout_height="220dp"
+                    android:layout_width="248dp"
+                    android:layout_height="248dp"
                     android:background="@drawable/bg_connect_glow" />
 
                 <View
+                    android:id="@+id/connectRippleOuter"
+                    android:layout_width="206dp"
+                    android:layout_height="206dp"
+                    android:layout_gravity="center"
+                    android:background="@drawable/bg_connect_ripple_outer" />
+
+                <View
+                    android:id="@+id/connectRippleInner"
+                    android:layout_width="162dp"
+                    android:layout_height="162dp"
+                    android:layout_gravity="center"
+                    android:background="@drawable/bg_connect_ripple_outer" />
+
+                <View
                     android:id="@+id/connectRing"
-                    android:layout_width="172dp"
-                    android:layout_height="172dp"
+                    android:layout_width="116dp"
+                    android:layout_height="116dp"
                     android:layout_gravity="center"
                     android:background="@drawable/bg_connect_ring" />
 
                 <ImageView
                     android:id="@+id/ivPowerIcon"
-                    android:layout_width="60dp"
-                    android:layout_height="60dp"
+                    android:layout_width="46dp"
+                    android:layout_height="46dp"
                     android:layout_gravity="center"
                     android:contentDescription="@string/content_desc_connect"
                     android:src="@drawable/ic_power" />
             </FrameLayout>
 
             <TextView
-                android:id="@+id/tvStatusTitle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:text="@string/status_disconnected"
-                android:textColor="@color/nova_text_primary"
-                android:textSize="24sp"
-                android:textStyle="bold" />
-
-            <TextView
                 android:id="@+id/tvStatusHint"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="4dp"
                 android:gravity="center"
                 android:text="@string/status_hint_disconnected"
                 android:textColor="@color/nova_text_secondary"
                 android:textSize="13sp" />
         </LinearLayout>
 
-        <!-- Minimal Speed & Time Card -->
-        <com.google.android.material.card.MaterialCardView
+        <!-- Split Digital Connection Time Row -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:cardBackgroundColor="@color/nova_surface"
-            app:cardCornerRadius="16dp"
-            app:strokeColor="@color/nova_outline"
-            app:strokeWidth="1dp">
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="22dp"
+            android:paddingBottom="10dp">
 
             <LinearLayout
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:baselineAligned="false"
-                android:orientation="horizontal"
-                android:paddingVertical="14dp">
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:gravity="center"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/stat_download"
-                        android:textColor="@color/nova_text_muted"
-                        android:textSize="11sp" />
-
-                    <TextView
-                        android:id="@+id/tvDownloadSpeed"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="0 B/s"
-                        android:textColor="@color/nova_connected"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <View
-                    android:layout_width="1dp"
-                    android:layout_height="30dp"
-                    android:layout_gravity="center_vertical"
-                    android:background="@color/nova_outline" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:gravity="center"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/stat_duration"
-                        android:textColor="@color/nova_text_muted"
-                        android:textSize="11sp" />
-
-                    <TextView
-                        android:id="@+id/tvStatDuration"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="00:00:00"
-                        android:textColor="@color/nova_text_primary"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <View
-                    android:layout_width="1dp"
-                    android:layout_height="30dp"
-                    android:layout_gravity="center_vertical"
-                    android:background="@color/nova_outline" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:gravity="center"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/stat_upload"
-                        android:textColor="@color/nova_text_muted"
-                        android:textSize="11sp" />
-
-                    <TextView
-                        android:id="@+id/tvUploadSpeed"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="0 B/s"
-                        android:textColor="@color/nova_primary"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- Country Flag + Speed Selector Card -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/cardSelectedServer"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:clickable="true"
-            android:focusable="true"
-            app:cardBackgroundColor="@color/nova_surface"
-            app:cardCornerRadius="16dp"
-            app:rippleColor="#22FFFFFF"
-            app:strokeColor="@color/nova_outline"
-            app:strokeWidth="1dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:padding="16dp">
-
-                <TextView
-                    android:id="@+id/tvSelectedCode"
-                    android:layout_width="46dp"
-                    android:layout_height="46dp"
-                    android:background="@drawable/bg_badge"
-                    android:gravity="center"
-                    android:text="🌐"
-                    android:textSize="24sp" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="14dp"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:id="@+id/tvSelectedServerName"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/no_server_selected"
-                        android:textColor="@color/nova_text_primary"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
-
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <View
-                            android:id="@+id/viewSelectedSignalDot"
-                            android:layout_width="8dp"
-                            android:layout_height="8dp"
-                            android:background="@drawable/bg_signal_dot" />
-
-                        <TextView
-                            android:id="@+id/tvSelectedServerMeta"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
-                            android:text="@string/value_dash"
-                            android:textColor="@color/nova_text_secondary"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-                </LinearLayout>
+                android:layout_weight="1"
+                android:orientation="vertical">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/change_server"
-                    android:textColor="@color/nova_primary"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
+                    android:text="@string/home_connecting_label"
+                    android:textColor="@color/nova_text_secondary"
+                    android:textSize="13sp" />
 
-                <ImageView
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
-                    android:layout_marginStart="2dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_chevron_right" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/home_time_label"
+                    android:textColor="@color/nova_text_secondary"
+                    android:textSize="13sp" />
             </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+
+            <TextView
+                android:id="@+id/tvStatDuration"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="monospace"
+                android:letterSpacing="0.06"
+                android:text="00:00:00"
+                android:textColor="@color/nova_text_primary"
+                android:textSize="32sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Subtle Live Download / Upload Pill -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="22dp"
+            android:paddingBottom="16dp">
+
+            <View
+                android:id="@+id/viewSelectedSignalDot"
+                android:layout_width="8dp"
+                android:layout_height="8dp"
+                android:background="@drawable/bg_signal_dot" />
+
+            <TextView
+                android:id="@+id/tvSelectedServerMeta"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:text="@string/value_dash"
+                android:textColor="@color/nova_text_secondary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvDownloadSpeed"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="monospace"
+                android:text="↓ 0 B/s"
+                android:textColor="@color/nova_connected"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvUploadSpeed"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:fontFamily="monospace"
+                android:text="↑ 0 B/s"
+                android:textColor="@color/nova_primary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Horizontal Country Location Carousel -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvHomeLocations"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clipToPadding="false"
+            android:orientation="horizontal"
+            android:paddingHorizontal="22dp"
+            android:paddingBottom="6dp" />
 
         <!-- Modular Banner Ad Placeholder Slot (Admin controlled) -->
         <FrameLayout
             android:id="@+id/adBannerContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginHorizontal="22dp"
+            android:layout_marginTop="10dp"
             android:background="@drawable/bg_badge"
             android:minHeight="48dp"
             android:visibility="gone">

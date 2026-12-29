@@ -22,6 +22,7 @@ import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.novavpn.app.BuildConfig
 import com.novavpn.app.MainActivity
@@ -30,6 +31,7 @@ import com.novavpn.app.MainViewModel
 import com.novavpn.app.R
 import com.novavpn.app.data.CountryFlags
 import com.novavpn.app.data.ServerQuality
+import com.novavpn.app.data.VpnServer
 import com.novavpn.app.databinding.FragmentHomeBinding
 import com.novavpn.app.vpn.VpnState
 import kotlinx.coroutines.Job
@@ -42,6 +44,7 @@ class HomeFragment : Fragment() {
     private var _binding: FragmentHomeBinding? = null
     private val binding get() = _binding!!
     private val viewModel: MainViewModel by activityViewModels()
+    private lateinit var locationAdapter: HomeLocationAdapter
     private var timerJob: Job? = null
     private var updateDialogShown = false
 
@@ -77,6 +80,28 @@ class HomeFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        locationAdapter = HomeLocationAdapter(
+            onServerClick = { server ->
+                val switching = viewModel.selectServer(server, autoSwitchIfActive = true)
+                if (switching) {
+                    Toast.makeText(
+                        requireContext(),
+                        getString(R.string.servers_switching_toast, server.displayCountryName),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            },
+            onMoreClick = {
+                (activity as? MainActivity)?.openServersTab()
+            }
+        )
+        binding.rvHomeLocations.layoutManager = LinearLayoutManager(
+            requireContext(),
+            LinearLayoutManager.HORIZONTAL,
+            false
+        )
+        binding.rvHomeLocations.adapter = locationAdapter
+
         binding.connectButtonContainer.setOnClickListener {
             val currentState = viewModel.uiState.value.vpnStatus.state
             if (currentState == VpnState.CONNECTED || currentState == VpnState.CONNECTING) {
@@ -84,10 +109,6 @@ class HomeFragment : Fragment() {
             } else {
                 startConnectFlow()
             }
-        }
-
-        binding.cardSelectedServer.setOnClickListener {
-            (activity as? MainActivity)?.openServersTab()
         }
 
         binding.btnDismissAnnouncement.setOnClickListener {
@@ -155,7 +176,7 @@ class HomeFragment : Fragment() {
             binding.tvAnnouncementMessage.text = ann.message
         }
 
-        // In-app Update Available popup (Admin Panel controlled via minVersionCode / latestVersionName)
+        // In-app Update Available popup (Admin Panel controlled)
         maybeShowUpdateDialog(state.appConfig.minVersionCode, state.appConfig.latestVersionName)
 
         // Banner ad placeholder slot (Admin controlled)
@@ -166,12 +187,12 @@ class HomeFragment : Fragment() {
             binding.adBannerContainer.visibility = View.GONE
         }
 
-        // Selected server: clean flag + country + color-coded speed
+        // Selected server details
         val server = state.selectedServer
         if (server != null) {
-            binding.tvSelectedCode.text = CountryFlags.toEmoji(server.countryShort)
-            binding.tvSelectedServerName.text = server.displayCountryName
-            binding.tvSelectedServerMeta.text = getString(R.string.speed_mbps_format, server.speedMbps)
+            binding.tvSelectedCountryHeader.text = server.displayCountryName
+            val pingStr = server.pingMs?.let { " · ${getString(R.string.ping_ms_format, it)}" }.orEmpty()
+            binding.tvSelectedServerMeta.text = getString(R.string.speed_mbps_format, server.speedMbps) + pingStr
             val qColor = ContextCompat.getColor(
                 ctx,
                 when (server.quality) {
@@ -184,19 +205,18 @@ class HomeFragment : Fragment() {
             (binding.viewSelectedSignalDot.background.mutate() as? GradientDrawable)?.setColor(qColor)
             binding.viewSelectedSignalDot.visibility = View.VISIBLE
         } else {
-            binding.tvSelectedCode.text = "🌐"
-            binding.tvSelectedServerName.text = getString(R.string.no_server_selected)
+            binding.tvSelectedCountryHeader.text = getString(R.string.no_server_selected)
             binding.tvSelectedServerMeta.text = getString(R.string.value_dash)
             binding.tvSelectedServerMeta.setTextColor(ContextCompat.getColor(ctx, R.color.nova_text_secondary))
             binding.viewSelectedSignalDot.visibility = View.GONE
         }
 
-        // Connection status & live speed
+        // Connection status & theme accent
         val status = state.vpnStatus
         val (accentColorRes, titleRes, hintText) = when (status.state) {
             VpnState.DISCONNECTED -> Triple(
-                R.color.nova_primary,
-                R.string.status_disconnected,
+                R.color.nova_text_primary,
+                R.string.home_hero_disconnected,
                 getString(R.string.status_hint_disconnected)
             )
             VpnState.CONNECTING -> Triple(
@@ -205,8 +225,8 @@ class HomeFragment : Fragment() {
                 status.message ?: getString(R.string.status_hint_connecting)
             )
             VpnState.CONNECTED -> Triple(
-                R.color.nova_connected,
-                R.string.status_connected,
+                R.color.nova_primary,
+                R.string.home_hero_connected,
                 status.message ?: getString(R.string.status_hint_connected)
             )
             VpnState.DISCONNECTING -> Triple(
@@ -224,33 +244,86 @@ class HomeFragment : Fragment() {
         val accentColor = ContextCompat.getColor(ctx, accentColorRes)
         binding.tvStatusTitle.text = getString(titleRes)
         binding.tvStatusTitle.setTextColor(
-            if (status.state == VpnState.DISCONNECTED) {
-                ContextCompat.getColor(ctx, R.color.nova_text_primary)
-            } else {
-                accentColor
+            when (status.state) {
+                VpnState.CONNECTED -> ContextCompat.getColor(ctx, R.color.nova_primary)
+                VpnState.ERROR -> ContextCompat.getColor(ctx, R.color.nova_error)
+                else -> ContextCompat.getColor(ctx, R.color.nova_text_primary)
             }
         )
         binding.tvStatusHint.text = hintText
 
         if (status.state == VpnState.CONNECTED) {
-            binding.tvDownloadSpeed.text = CountryFlags.formatSpeed(status.speedInBytesPerSec)
-            binding.tvUploadSpeed.text = CountryFlags.formatSpeed(status.speedOutBytesPerSec)
+            binding.tvDownloadSpeed.text = "↓ ${CountryFlags.formatSpeed(status.speedInBytesPerSec)}"
+            binding.tvUploadSpeed.text = "↑ ${CountryFlags.formatSpeed(status.speedOutBytesPerSec)}"
         } else {
-            binding.tvDownloadSpeed.text = "0 B/s"
-            binding.tvUploadSpeed.text = "0 B/s"
+            binding.tvDownloadSpeed.text = "↓ 0 B/s"
+            binding.tvUploadSpeed.text = "↑ 0 B/s"
         }
 
-        (binding.connectRing.background.mutate() as? GradientDrawable)?.setStroke(
-            (3 * resources.displayMetrics.density).toInt(),
-            accentColor
-        )
-        (binding.connectGlow.background.mutate() as? GradientDrawable)?.setColor(
-            (accentColor and 0x00FFFFFF) or 0x26000000
-        )
+        val ringColor = when (status.state) {
+            VpnState.DISCONNECTED -> ContextCompat.getColor(ctx, R.color.nova_primary)
+            else -> accentColor
+        }
+        val glowColor = when (status.state) {
+            VpnState.CONNECTED -> 0x45D8FA00.toInt()
+            VpnState.CONNECTING, VpnState.DISCONNECTING -> 0x35F59E0B.toInt()
+            VpnState.ERROR -> 0x35F43F5E.toInt()
+            VpnState.DISCONNECTED -> 0x26D8FA00.toInt()
+        }
+        (binding.connectRing.background.mutate() as? GradientDrawable)?.apply {
+            setColor(
+                if (status.state == VpnState.CONNECTED) {
+                    ContextCompat.getColor(ctx, R.color.nova_primary)
+                } else {
+                    0xFF1E2026.toInt()
+                }
+            )
+            setStroke((2 * resources.displayMetrics.density).toInt(), ringColor)
+        }
+        (binding.connectGlow.background.mutate() as? GradientDrawable)?.apply {
+            gradientType = GradientDrawable.RADIAL_GRADIENT
+            gradientRadius = 128 * resources.displayMetrics.density
+            colors = intArrayOf(glowColor, 0x00141519)
+        }
         ImageViewCompat.setImageTintList(
             binding.ivPowerIcon,
-            ColorStateList.valueOf(accentColor)
+            ColorStateList.valueOf(
+                if (status.state == VpnState.CONNECTED) {
+                    ContextCompat.getColor(ctx, R.color.nova_bg)
+                } else {
+                    ContextCompat.getColor(ctx, R.color.nova_text_primary)
+                }
+            )
         )
+
+        // Build horizontal carousel: More + selected country first + next fastest unique countries
+        val uniqueCountries = state.servers
+            .groupBy { it.countryShort }
+            .values
+            .map { it.first() }
+            .sortedWith(
+                compareByDescending<VpnServer> { it.pinned }
+                    .thenBy { it.quality.sortOrder }
+                    .thenByDescending { it.speedMbps }
+            )
+        val orderedCountries = if (server != null) {
+            val selectedMatch = uniqueCountries.firstOrNull { it.countryShort == server.countryShort } ?: server
+            listOf(selectedMatch) + uniqueCountries.filter { it.countryShort != selectedMatch.countryShort }
+        } else {
+            uniqueCountries
+        }
+        val carouselItems = mutableListOf<HomeLocationItem>(HomeLocationItem.More)
+        orderedCountries.take(8).forEach { srv ->
+            val isSel = server != null && srv.countryShort == server.countryShort
+            carouselItems.add(
+                HomeLocationItem.Country(
+                    server = srv,
+                    isSelected = isSel,
+                    isConnected = isSel && status.state == VpnState.CONNECTED
+                )
+            )
+        }
+        locationAdapter.submitItems(carouselItems)
 
         updateTimer(status.state == VpnState.CONNECTED, status.connectedAtEpochMs)
     }
