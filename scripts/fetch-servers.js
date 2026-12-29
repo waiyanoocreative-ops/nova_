@@ -14,6 +14,7 @@
 'use strict';
 
 const { spawn } = require('child_process');
+const dns = require('dns').promises;
 const fs = require('fs');
 const http = require('http');
 const net = require('net');
@@ -477,39 +478,86 @@ async function testBatchWithXray(rawBatch, basePort) {
 }
 
 async function resolveCountries(addresses) {
-  const unique = Array.from(new Set(addresses)).slice(0, 100);
+  const unique = Array.from(new Set(addresses)).slice(0, 120);
   if (unique.length === 0) return {};
-  return new Promise((resolve) => {
-    const body = JSON.stringify(unique.map((q) => ({ query: q, fields: 'status,country,countryCode,query' })));
-    const req = http.request({
-      hostname: 'ip-api.com',
-      path: '/batch',
-      method: 'POST',
-      timeout: 10000,
-      headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) }
-    }, (res) => {
-      let data = '';
-      res.on('data', (d) => { data += d; });
-      res.on('end', () => {
-        try {
-          const arr = JSON.parse(data);
-          const map = {};
-          for (const item of arr) {
-            if (item && item.status === 'success' && item.query) {
-              map[item.query] = { countryLong: item.country, countryShort: item.countryCode };
-            }
-          }
-          resolve(map);
-        } catch {
-          resolve({});
+
+  // Resolve hostnames to IPv4 so GeoJS batch lookup works cleanly for both IPs & domains
+  const addrToIp = {};
+  await Promise.all(unique.map(async (addr) => {
+    if (net.isIP(addr)) {
+      addrToIp[addr] = addr;
+      return;
+    }
+    try {
+      const r = await dns.lookup(addr, { family: 4 });
+      if (r && r.address) addrToIp[addr] = r.address;
+    } catch {}
+  }));
+
+  const uniqueIps = Array.from(new Set(Object.values(addrToIp)));
+  const ipGeo = {};
+
+  // Primary: GeoJS HTTPS batch (fast, free, no API key, no Cloudflare backend dependency)
+  for (let i = 0; i < uniqueIps.length; i += 40) {
+    const chunk = uniqueIps.slice(i, i + 40);
+    try {
+      const txt = await fetchText(`https://get.geojs.io/v1/ip/country.json?ip=${encodeURIComponent(chunk.join(','))}`);
+      const parsed = JSON.parse(txt);
+      const arr = Array.isArray(parsed) ? parsed : [parsed];
+      for (const item of arr) {
+        if (item && item.ip && item.country && item.country !== 'nil' && item.name) {
+          ipGeo[item.ip] = { countryLong: item.name, countryShort: String(item.country).toUpperCase() };
         }
+      }
+    } catch (err) {
+      console.warn(`[warn] GeoJS batch failed: ${err.message}`);
+    }
+  }
+
+  // Fallback for any remaining IPs: ip-api.com batch
+  const missing = uniqueIps.filter((ip) => !ipGeo[ip]);
+  if (missing.length > 0) {
+    const fallback = await new Promise((resolve) => {
+      const body = JSON.stringify(missing.slice(0, 80).map((q) => ({ query: q, fields: 'status,country,countryCode,query' })));
+      const req = http.request({
+        hostname: 'ip-api.com',
+        path: '/batch',
+        method: 'POST',
+        timeout: 6000,
+        headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) }
+      }, (res) => {
+        let data = '';
+        res.on('data', (d) => { data += d; });
+        res.on('end', () => {
+          try {
+            const arr = JSON.parse(data);
+            const map = {};
+            for (const item of arr) {
+              if (item && item.status === 'success' && item.query) {
+                map[item.query] = { countryLong: item.country, countryShort: String(item.countryCode).toUpperCase() };
+              }
+            }
+            resolve(map);
+          } catch {
+            resolve({});
+          }
+        });
       });
+      req.on('error', (err) => { console.warn(`[warn] ip-api fallback failed: ${err.message}`); resolve({}); });
+      req.on('timeout', () => { req.destroy(); resolve({}); });
+      req.write(body);
+      req.end();
     });
-    req.on('error', () => resolve({}));
-    req.on('timeout', () => { req.destroy(); resolve({}); });
-    req.write(body);
-    req.end();
-  });
+    Object.assign(ipGeo, fallback);
+  }
+
+  const out = {};
+  for (const addr of unique) {
+    const ip = addrToIp[addr];
+    if (ip && ipGeo[ip]) out[addr] = ipGeo[ip];
+  }
+  console.log(`[info] Resolved country flags for ${Object.keys(out).length}/${unique.length} hosts.`);
+  return out;
 }
 
 function estimatedSpeedMbps(pingMs, security) {
@@ -551,12 +599,35 @@ async function main() {
   }
 
   parsed.sort((a, b) => b.priorityBonus - a.priorityBonus);
-  // Sample diverse mix: top Reality/TLS + Trojan + Shadowsocks
-  const reality = parsed.filter((p) => p.security === 'reality').slice(0, 90);
-  const tls = parsed.filter((p) => p.security === 'tls' && p.protocol === 'vless').slice(0, 65);
-  const trojan = parsed.filter((p) => p.protocol === 'trojan').slice(0, 40);
-  const ss = parsed.filter((p) => p.protocol === 'ss').slice(0, 45);
-  const pool = [...reality, ...tls, ...trojan, ...ss].slice(0, MAX_CANDIDATES_TO_TEST);
+  // Limit clones from the same /24 subnet so the list isn't flooded by one provider farm
+  const subnetKey = (addr) => (net.isIPv4(addr) ? addr.split('.').slice(0, 3).join('.') : addr.toLowerCase());
+  const diversifyBySubnet = (list, maxPerSubnet = 2) => {
+    const counts = new Map();
+    const out = [];
+    for (const item of list) {
+      const sk = subnetKey(item.address);
+      const n = counts.get(sk) || 0;
+      if (n >= maxPerSubnet) continue;
+      counts.set(sk, n + 1);
+      out.push(item);
+    }
+    return out;
+  };
+
+  // Sample diverse interleaved mix across Reality, TLS, Trojan, and Shadowsocks
+  const buckets = [
+    diversifyBySubnet(parsed.filter((p) => p.security === 'reality'), 2).slice(0, 90),
+    diversifyBySubnet(parsed.filter((p) => p.security === 'tls' && p.protocol === 'vless'), 2).slice(0, 65),
+    diversifyBySubnet(parsed.filter((p) => p.protocol === 'trojan'), 2).slice(0, 45),
+    diversifyBySubnet(parsed.filter((p) => p.protocol === 'ss'), 2).slice(0, 40)
+  ];
+  const pool = [];
+  const maxLen = Math.max(...buckets.map((b) => b.length));
+  for (let idx = 0; idx < maxLen && pool.length < MAX_CANDIDATES_TO_TEST; idx++) {
+    for (const b of buckets) {
+      if (idx < b.length && pool.length < MAX_CANDIDATES_TO_TEST) pool.push(b[idx]);
+    }
+  }
 
   console.log(`[info] Parsed ${parsed.length} valid unique nodes. TCP pre-checking ${pool.length}...`);
   const tcpLive = [];
@@ -569,7 +640,7 @@ async function main() {
 
   const verified = [];
   for (let i = 0; i < tcpLive.length; i += TEST_BATCH_SIZE) {
-    if (verified.length >= 60) break;
+    if (verified.length >= 100) break;
     const batch = tcpLive.slice(i, i + TEST_BATCH_SIZE);
     const winners = await testBatchWithXray(batch, 15000 + (i % 500));
     verified.push(...winners);
