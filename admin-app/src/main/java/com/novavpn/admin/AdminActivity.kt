@@ -1,7 +1,11 @@
 package com.novavpn.admin
 
 import android.content.Context
+import android.net.Uri
 import android.os.Bundle
+import android.provider.OpenableColumns
+import android.view.View
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
@@ -10,6 +14,7 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
+import java.util.Locale
 
 class AdminActivity : AppCompatActivity() {
 
@@ -17,9 +22,20 @@ class AdminActivity : AppCompatActivity() {
     private val client = GitHubConfigClient()
     private var currentConfigSha: String? = null
     private var loadedJson: JSONObject? = null
+    private var pendingUploadTarget: GitHubTarget? = null
+    private var pendingUploadVersion: String = ""
 
     private val prefs by lazy {
         getSharedPreferences("novavpn_admin_prefs", Context.MODE_PRIVATE)
+    }
+
+    private val pickApkLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        val target = pendingUploadTarget
+        val version = pendingUploadVersion
+        if (uri == null || target == null) return@registerForActivityResult
+        uploadSelectedApk(target, version, uri)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -51,6 +67,22 @@ class AdminActivity : AppCompatActivity() {
             val target = readAndValidateTarget() ?: return@setOnClickListener
             saveConnectionFields(target)
             triggerRefresh(target)
+        }
+
+        binding.btnUploadApk.setOnClickListener {
+            val target = readAndValidateTarget() ?: return@setOnClickListener
+            val version = binding.etUpdateVersion.text?.toString()?.trim().orEmpty()
+                .removePrefix("v").removePrefix("V")
+            if (version.isBlank()) {
+                setStatus("Please enter a version number (e.g. 2.4.0).", R.color.admin_error)
+                return@setOnClickListener
+            }
+            saveConnectionFields(target)
+            pendingUploadTarget = target
+            pendingUploadVersion = version
+            pickApkLauncher.launch(
+                arrayOf("application/vnd.android.package-archive", "application/octet-stream", "*/*")
+            )
         }
     }
 
@@ -127,6 +159,93 @@ class AdminActivity : AppCompatActivity() {
         }
     }
 
+    private fun uploadSelectedApk(target: GitHubTarget, version: String, uri: Uri) {
+        val (fileName, fileSize) = queryFileMeta(uri)
+        setBusy(true)
+        binding.uploadProgress.visibility = View.VISIBLE
+        binding.uploadProgress.isIndeterminate = fileSize <= 0L
+        binding.uploadProgress.progress = 0
+        setStatus("Uploading $fileName (v$version)…", R.color.admin_primary)
+
+        lifecycleScope.launch {
+            val uploadRes = client.publishReleaseApk(
+                target = target,
+                versionName = version,
+                apkFileName = fileName,
+                fileSizeBytes = fileSize,
+                openStream = { contentResolver.openInputStream(uri) },
+                onProgress = { uploaded, total ->
+                    runOnUiThread {
+                        if (total > 0L) {
+                            val pct = ((uploaded * 100L) / total).toInt().coerceIn(0, 100)
+                            binding.uploadProgress.isIndeterminate = false
+                            binding.uploadProgress.setProgressCompat(pct, true)
+                            setStatus(
+                                String.format(
+                                    Locale.US,
+                                    "Uploading v%s… %d%% (%.1f / %.1f MB)",
+                                    version,
+                                    pct,
+                                    uploaded / (1024.0 * 1024.0),
+                                    total / (1024.0 * 1024.0)
+                                ),
+                                R.color.admin_primary
+                            )
+                        }
+                    }
+                }
+            )
+
+            uploadRes.onSuccess { downloadUrl ->
+                val latest = client.loadConfig(target).getOrNull()
+                if (latest != null) {
+                    currentConfigSha = latest.sha
+                    loadedJson = latest.json
+                }
+                val configJson = buildConfigJson(
+                    overrideLatestVersion = version,
+                    overrideUpdateApkUrl = downloadUrl
+                )
+                val saveRes = client.saveConfig(target, currentConfigSha, configJson)
+                setBusy(false)
+                binding.uploadProgress.visibility = View.GONE
+                saveRes.onSuccess { newSha ->
+                    if (newSha.isNotBlank()) currentConfigSha = newSha
+                    loadedJson = configJson
+                    setStatus(
+                        "Published v$version! Users will now get the in-app update.",
+                        R.color.admin_success
+                    )
+                }.onFailure { err ->
+                    setStatus(
+                        "APK uploaded, but config update failed: ${err.message}",
+                        R.color.admin_warning
+                    )
+                }
+            }.onFailure { err ->
+                setBusy(false)
+                binding.uploadProgress.visibility = View.GONE
+                setStatus(err.message ?: "APK upload failed.", R.color.admin_error)
+            }
+        }
+    }
+
+    private fun queryFileMeta(uri: Uri): Pair<String, Long> {
+        var name = "NovaVPN-update.apk"
+        var size = -1L
+        runCatching {
+            contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val nameIdx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    val sizeIdx = cursor.getColumnIndex(OpenableColumns.SIZE)
+                    if (nameIdx >= 0) cursor.getString(nameIdx)?.let { if (it.isNotBlank()) name = it }
+                    if (sizeIdx >= 0) size = cursor.getLong(sizeIdx)
+                }
+            }
+        }
+        return name to size
+    }
+
     private fun triggerRefresh(target: GitHubTarget) {
         setBusy(true)
         setStatus(getString(R.string.status_triggering), R.color.admin_primary)
@@ -142,6 +261,7 @@ class AdminActivity : AppCompatActivity() {
     }
 
     private fun populateForm(json: JSONObject) {
+        binding.etUpdateVersion.setText(json.optString("latestVersionName", "2.4.0"))
         binding.switchMaintenance.isChecked = json.optBoolean("maintenanceMode", false)
         binding.etMaintenanceMsg.setText(json.optString("maintenanceMessage", ""))
 
@@ -159,7 +279,10 @@ class AdminActivity : AppCompatActivity() {
         binding.etAdCooldown.setText((ads?.optInt("interstitialCooldownSeconds", 180) ?: 180).toString())
     }
 
-    private fun buildConfigJson(): JSONObject {
+    private fun buildConfigJson(
+        overrideLatestVersion: String? = null,
+        overrideUpdateApkUrl: String? = null
+    ): JSONObject {
         val base = loadedJson
         val baseAnn = base?.optJSONObject("announcement")
         val baseAds = base?.optJSONObject("ads")
@@ -171,7 +294,14 @@ class AdminActivity : AppCompatActivity() {
             put("schemaVersion", base?.optInt("schemaVersion", 1) ?: 1)
             put("updatedAt", Instant.now().toString())
             put("minVersionCode", base?.optInt("minVersionCode", 1) ?: 1)
-            put("latestVersionName", base?.optString("latestVersionName", "2.3.0") ?: "2.3.0")
+            put(
+                "latestVersionName",
+                overrideLatestVersion ?: (base?.optString("latestVersionName", "2.4.0") ?: "2.4.0")
+            )
+            put(
+                "updateApkUrl",
+                overrideUpdateApkUrl ?: (base?.optString("updateApkUrl", "") ?: "")
+            )
             put("maintenanceMode", binding.switchMaintenance.isChecked)
             put("maintenanceMessage", binding.etMaintenanceMsg.text?.toString()?.trim().orEmpty())
 
@@ -205,6 +335,7 @@ class AdminActivity : AppCompatActivity() {
         binding.btnLoadConfig.isEnabled = !busy
         binding.btnSaveConfig.isEnabled = !busy
         binding.btnRefreshServers.isEnabled = !busy
+        binding.btnUploadApk.isEnabled = !busy
     }
 
     private fun setStatus(message: String, colorRes: Int) {

@@ -19,6 +19,9 @@
     <string name="hint_ad_cooldown">Interstitial cooldown (seconds)</string>
 
     <string name="section_status">Maintenance &amp; Notice</string>
+    <string name="section_update">In-App Update Publisher</string>
+    <string name="hint_update_version">New Version (e.g. 2.4.0)</string>
+    <string name="btn_upload_apk">Pick APK &amp; Publish Update</string>
     <string name="label_maintenance">Maintenance Mode</string>
     <string name="hint_maintenance_msg">Maintenance message</string>
     <string name="label_announcement">Show Announcement Banner</string>
