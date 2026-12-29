@@ -16,6 +16,7 @@ import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.core.content.res.ResourcesCompat
 import androidx.core.widget.ImageViewCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
@@ -79,6 +80,14 @@ class HomeFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+
+        // Force Doto rounded dot-matrix font directly so Material3 theme fontFamily cannot override it
+        ResourcesCompat.getFont(requireContext(), R.font.doto)?.let { dotoTf ->
+            listOf(binding.tvStatDuration, binding.tvDownloadSpeed, binding.tvUploadSpeed).forEach { tv ->
+                tv.typeface = dotoTf
+                tv.fontVariationSettings = "'ROND' 100, 'wght' 700"
+            }
+        }
 
         locationAdapter = HomeLocationAdapter(
             onServerClick = { server ->
