@@ -50,6 +50,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var failoverIndex = 0
     private var authTimeoutExtended = false
     private var connectWatchdogJob: Job? = null
+    // Temporarily skip servers that refused/timed out on this user's network (5-min cooldown)
+    private val failedServerUntilMs = mutableMapOf<String, Long>()
 
     init {
         viewModelScope.launch {
@@ -96,6 +98,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     }
                     VpnState.ERROR -> {
                         if (userWantsConnected) {
+                            failoverQueue.getOrNull(failoverIndex)?.let { bad ->
+                                failedServerUntilMs[bad.id] = System.currentTimeMillis() + FAILED_COOLDOWN_MS
+                            }
                             tryNextFailoverServer()
                         }
                     }
@@ -204,32 +209,46 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun buildFailoverQueue(primary: VpnServer, all: List<VpnServer>): List<VpnServer> {
-        val candidates = mutableListOf(primary)
-        val usedIds = mutableSetOf(primary.id)
-        val usedCountries = mutableSetOf(primary.countryShort)
+        val now = System.currentTimeMillis()
+        failedServerUntilMs.entries.removeAll { it.value <= now }
 
-        // Prefer backup servers in the SAME country first, then other countries
+        val candidates = mutableListOf<VpnServer>()
+        val usedIds = mutableSetOf<String>()
+        val usedCountries = mutableSetOf<String>()
+
+        // Put user's chosen server first ONLY if it hasn't just failed
+        if (primary.id !in failedServerUntilMs) {
+            candidates.add(primary)
+            usedIds.add(primary.id)
+            usedCountries.add(primary.countryShort)
+        }
+
+        // Prefer healthy backup servers in the SAME country first
         val rankedSameCountry = all.filter {
-            it.ovpnBase64.isNotBlank() && it.id !in usedIds && it.countryShort == primary.countryShort
+            it.ovpnBase64.isNotBlank() &&
+                it.id !in usedIds &&
+                it.id !in failedServerUntilMs &&
+                it.countryShort == primary.countryShort
         }.sortedWith(
             compareBy<VpnServer> { if (it.isUdp) 0 else 1 }
                 .thenBy { if (it.port == 443) 0 else if (it.port == 995) 1 else 2 }
                 .thenBy { it.pingMs ?: Int.MAX_VALUE }
         )
-        for (srv in rankedSameCountry.take(2)) {
+        for (srv in rankedSameCountry.take(3)) {
             if (candidates.size >= MAX_FAILOVER_SERVERS) break
             candidates.add(srv)
             usedIds.add(srv.id)
         }
 
-        // Then fill remaining slots with best servers from different countries
-        val rankedOthers = all.filter { it.ovpnBase64.isNotBlank() && it.id !in usedIds }
-            .sortedWith(
-                compareBy<VpnServer> { if (it.isUdp) 0 else 1 }
-                    .thenBy { if (it.port == 443) 0 else if (it.port == 995) 1 else 2 }
-                    .thenBy { it.quality.sortOrder }
-                    .thenBy { it.pingMs ?: Int.MAX_VALUE }
-            )
+        // Then fill remaining slots with best healthy servers from different countries
+        val rankedOthers = all.filter {
+            it.ovpnBase64.isNotBlank() && it.id !in usedIds && it.id !in failedServerUntilMs
+        }.sortedWith(
+            compareBy<VpnServer> { if (it.isUdp) 0 else 1 }
+                .thenBy { if (it.port == 443) 0 else if (it.port == 995) 1 else 2 }
+                .thenBy { it.quality.sortOrder }
+                .thenBy { it.pingMs ?: Int.MAX_VALUE }
+        )
 
         for (srv in rankedOthers) {
             if (candidates.size >= MAX_FAILOVER_SERVERS) break
@@ -245,6 +264,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 candidates.add(srv)
                 usedIds.add(srv.id)
             }
+        }
+
+        // If every server was in cooldown, clear cooldown and try primary again
+        if (candidates.isEmpty()) {
+            failedServerUntilMs.clear()
+            candidates.add(primary)
         }
         return candidates
     }
@@ -275,6 +300,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         connectWatchdogJob?.cancel()
         connectWatchdogJob = null
         if (!userWantsConnected) return
+
+        failoverQueue.getOrNull(failoverIndex)?.let { bad ->
+            failedServerUntilMs[bad.id] = System.currentTimeMillis() + FAILED_COOLDOWN_MS
+        }
 
         val nextIdx = failoverIndex + 1
         if (nextIdx >= failoverQueue.size) {
@@ -374,8 +403,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     companion object {
-        private const val MAX_FAILOVER_SERVERS = 5
+        private const val MAX_FAILOVER_SERVERS = 8
         private const val WAIT_REPLY_TIMEOUT_MS = 8_000L
         private const val AUTH_TIMEOUT_MS = 20_000L
+        private const val FAILED_COOLDOWN_MS = 5 * 60_000L
     }
 }

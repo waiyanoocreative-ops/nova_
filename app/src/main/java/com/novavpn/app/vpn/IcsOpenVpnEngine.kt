@@ -64,18 +64,25 @@ class IcsOpenVpnEngine(private val appContext: Context) : VpnEngine {
             intent: Intent?
         ) {
             Log.i(TAG, "STATE=$state LEVEL=$level MSG=$logmessage")
-            val mapped = when (level) {
-                ConnectionStatus.LEVEL_CONNECTED -> VpnState.CONNECTED
-                ConnectionStatus.LEVEL_CONNECTING_NO_SERVER_REPLY_YET,
-                ConnectionStatus.LEVEL_CONNECTING_SERVER_REPLIED,
-                ConnectionStatus.LEVEL_START,
-                ConnectionStatus.LEVEL_WAITING_FOR_USER_INPUT,
-                ConnectionStatus.LEVEL_VPNPAUSED -> VpnState.CONNECTING
-                ConnectionStatus.LEVEL_AUTH_FAILED -> VpnState.ERROR
-                ConnectionStatus.LEVEL_NONETWORK -> VpnState.ERROR
-                ConnectionStatus.LEVEL_NOTCONNECTED,
-                ConnectionStatus.UNKNOWN_LEVEL,
-                null -> VpnState.DISCONNECTED
+            val isInstantFail = state == "RECONNECTING" &&
+                connectedTimestampMs == null &&
+                (logmessage?.contains("connection-failed", ignoreCase = true) == true ||
+                    logmessage?.contains("server_poll", ignoreCase = true) == true)
+
+            val mapped = when {
+                isInstantFail -> VpnState.ERROR
+                level == ConnectionStatus.LEVEL_CONNECTED -> VpnState.CONNECTED
+                level == ConnectionStatus.LEVEL_CONNECTING_NO_SERVER_REPLY_YET ||
+                    level == ConnectionStatus.LEVEL_CONNECTING_SERVER_REPLIED ||
+                    level == ConnectionStatus.LEVEL_START ||
+                    level == ConnectionStatus.LEVEL_WAITING_FOR_USER_INPUT ||
+                    level == ConnectionStatus.LEVEL_VPNPAUSED -> VpnState.CONNECTING
+                level == ConnectionStatus.LEVEL_AUTH_FAILED -> VpnState.ERROR
+                level == ConnectionStatus.LEVEL_NONETWORK -> VpnState.ERROR
+                level == ConnectionStatus.LEVEL_NOTCONNECTED ||
+                    level == ConnectionStatus.UNKNOWN_LEVEL ||
+                    level == null -> VpnState.DISCONNECTED
+                else -> VpnState.DISCONNECTED
             }
 
             if (mapped == VpnState.CONNECTED && connectedTimestampMs == null) {
