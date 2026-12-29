@@ -71,7 +71,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         status.state == VpnState.CONNECTING
                     ) {
                         val srv = status.activeServer ?: failoverQueue.getOrNull(failoverIndex)
-                        val name = srv?.countryLong ?: "server"
+                        val name = srv?.displayCountryName ?: "server"
                         "Trying $name (${failoverIndex + 1}/${failoverQueue.size})…"
                     } else {
                         status.message
@@ -208,10 +208,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val usedIds = mutableSetOf(primary.id)
         val usedCountries = mutableSetOf(primary.countryShort)
 
-        // Prioritize firewall-friendly ports (443 / 995) and verified reachable servers first
+        // Prefer backup servers in the SAME country first, then other countries
+        val rankedSameCountry = all.filter {
+            it.ovpnBase64.isNotBlank() && it.id !in usedIds && it.countryShort == primary.countryShort
+        }.sortedWith(
+            compareBy<VpnServer> { if (it.isUdp) 0 else 1 }
+                .thenBy { if (it.port == 443) 0 else if (it.port == 995) 1 else 2 }
+                .thenBy { it.pingMs ?: Int.MAX_VALUE }
+        )
+        for (srv in rankedSameCountry.take(2)) {
+            if (candidates.size >= MAX_FAILOVER_SERVERS) break
+            candidates.add(srv)
+            usedIds.add(srv.id)
+        }
+
+        // Then fill remaining slots with best servers from different countries
         val rankedOthers = all.filter { it.ovpnBase64.isNotBlank() && it.id !in usedIds }
             .sortedWith(
-                compareBy<VpnServer> { if (it.port == 443) 0 else if (it.port == 995) 1 else 2 }
+                compareBy<VpnServer> { if (it.isUdp) 0 else 1 }
+                    .thenBy { if (it.port == 443) 0 else if (it.port == 995) 1 else 2 }
                     .thenBy { it.quality.sortOrder }
                     .thenBy { it.pingMs ?: Int.MAX_VALUE }
             )

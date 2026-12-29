@@ -85,7 +85,7 @@ class IcsOpenVpnEngine(private val appContext: Context) : VpnEngine {
                 lastByteUpdateMs = 0L
             }
 
-            val serverLabel = currentServer?.countryLong
+            val serverLabel = currentServer?.displayCountryName
             val friendlyMsg = when (level) {
                 ConnectionStatus.LEVEL_CONNECTED ->
                     if (serverLabel != null) "Connected to $serverLabel" else "Secure tunnel active"
@@ -196,6 +196,7 @@ class IcsOpenVpnEngine(private val appContext: Context) : VpnEngine {
                 profile.mOverrideDNS = true
                 profile.mDNS1 = options.dnsProvider.primaryIp
                 profile.mDNS2 = options.dnsProvider.secondaryIp
+                profile.mSearchDomain = ""
                 profile.mAllowLocalLAN = options.bypassLan
                 profile.mTemporaryProfile = true
 
@@ -291,6 +292,9 @@ class IcsOpenVpnEngine(private val appContext: Context) : VpnEngine {
         }
         if (!cleaned.contains("server-poll-timeout", ignoreCase = true)) {
             sb.append("server-poll-timeout 10\n")
+        }
+        if (!cleaned.contains("pull-filter ignore \"dhcp-option DNS\"", ignoreCase = true)) {
+            sb.append("pull-filter ignore \"dhcp-option DNS\"\n")
         }
         if (!cleaned.contains("verb ", ignoreCase = true)) {
             sb.append("verb 1\n")

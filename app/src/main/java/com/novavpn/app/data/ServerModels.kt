@@ -23,6 +23,18 @@ data class VpnServer(
     val isUdp: Boolean get() = protocol.equals("udp", ignoreCase = true)
     val protocolLabel: String get() = "${protocol.uppercase()} $port"
 
+    val displayCountryName: String
+        get() = when (countryShort.uppercase()) {
+            "KR" -> "South Korea"
+            "RU" -> "Russia"
+            "LA" -> "Laos"
+            "VN" -> "Vietnam"
+            "US" -> "United States"
+            "GB" -> "United Kingdom"
+            "TW" -> "Taiwan"
+            else -> countryLong
+        }
+
     val quality: ServerQuality
         get() = when {
             speedMbps >= 100.0 && (pingMs == null || pingMs <= 600) -> ServerQuality.GOOD

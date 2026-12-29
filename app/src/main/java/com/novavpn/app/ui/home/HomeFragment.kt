@@ -170,7 +170,7 @@ class HomeFragment : Fragment() {
         val server = state.selectedServer
         if (server != null) {
             binding.tvSelectedCode.text = CountryFlags.toEmoji(server.countryShort)
-            binding.tvSelectedServerName.text = server.countryLong
+            binding.tvSelectedServerName.text = server.displayCountryName
             binding.tvSelectedServerMeta.text = getString(R.string.speed_mbps_format, server.speedMbps)
             val qColor = ContextCompat.getColor(
                 ctx,

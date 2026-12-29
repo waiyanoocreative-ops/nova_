@@ -42,7 +42,7 @@ class ServersFragment : Fragment() {
             viewModel.selectServer(server)
             Toast.makeText(
                 requireContext(),
-                getString(R.string.servers_selected_toast, server.countryLong),
+                getString(R.string.servers_selected_toast, server.displayCountryName),
                 Toast.LENGTH_SHORT
             ).show()
             (activity as? MainActivity)?.openHomeTab()
@@ -70,7 +70,7 @@ class ServersFragment : Fragment() {
             viewModel.selectServer(fastest)
             Toast.makeText(
                 requireContext(),
-                getString(R.string.servers_selected_toast, "${fastest.countryLong} (Auto Fastest)"),
+                getString(R.string.servers_selected_toast, "${fastest.displayCountryName} (Auto Fastest)"),
                 Toast.LENGTH_SHORT
             ).show()
             (activity as? MainActivity)?.openHomeTab()
@@ -97,16 +97,32 @@ class ServersFragment : Fragment() {
             if (state.isPinging) R.string.pinging_servers else R.string.ping_servers
         )
 
+        // Show exactly ONE clean row per country (the fastest server for each country)
+        // Backup servers for the same country stay in memory for automatic failover.
+        val uniqueCountries = state.servers
+            .groupBy { it.countryShort }
+            .values
+            .map { it.first() }
+            .sortedWith(
+                compareByDescending<com.novavpn.app.data.VpnServer> { it.pinned }
+                    .thenBy { it.quality.sortOrder }
+                    .thenByDescending { it.speedMbps }
+            )
+
         val subtitleRes = when (state.serverSource) {
             ServerSource.REMOTE -> R.string.servers_subtitle_remote
             ServerSource.CACHE -> R.string.servers_subtitle_cache
             ServerSource.SEED -> R.string.servers_subtitle_seed
         }
-        binding.tvServersSubtitle.text = getString(subtitleRes, state.servers.size)
+        binding.tvServersSubtitle.text = getString(subtitleRes, uniqueCountries.size)
 
-        adapter.setSelectedServerId(state.selectedServer?.id)
-        adapter.submitList(state.servers)
-        binding.tvEmpty.visibility = if (state.servers.isEmpty()) View.VISIBLE else View.GONE
+        // Highlight the country row matching the currently selected server
+        val selectedCountryId = state.selectedServer?.let { sel ->
+            uniqueCountries.firstOrNull { it.countryShort == sel.countryShort }?.id ?: sel.id
+        }
+        adapter.setSelectedServerId(selectedCountryId)
+        adapter.submitList(uniqueCountries)
+        binding.tvEmpty.visibility = if (uniqueCountries.isEmpty()) View.VISIBLE else View.GONE
     }
 
     override fun onDestroyView() {

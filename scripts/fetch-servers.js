@@ -218,7 +218,7 @@ function parseServers(csvText, config) {
     // - Slight penalty for heavily loaded servers
     const speedBonus = Math.min(speedMbps, 500) * 2000;
     const pingBonus = pingMs !== null ? Math.max(0, 200 - pingMs) * 1500 : 0;
-    const udpBonus = config.preferUdp && meta.proto === 'udp' ? 150000 : 0;
+    const udpBonus = config.preferUdp && meta.proto === 'udp' ? 350000 : 0;
     const portBonus = meta.port === 443 ? 300000 : (meta.port === 995 ? 200000 : 0);
     const loadPenalty = Math.min(sessions, 200) * 500;
     const rankScore = score + speedBonus + pingBonus + udpBonus + portBonus - loadPenalty;

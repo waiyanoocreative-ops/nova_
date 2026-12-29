@@ -51,7 +51,7 @@ class ServerAdapter(
         ) {
             val ctx = binding.root.context
             binding.tvCountryCode.text = CountryFlags.toEmoji(server.countryShort)
-            binding.tvCountryName.text = server.countryLong
+            binding.tvCountryName.text = server.displayCountryName
             binding.tvPinnedBadge.visibility = if (server.pinned) View.VISIBLE else View.GONE
 
             val speedStr = ctx.getString(R.string.speed_mbps_format, server.speedMbps)
