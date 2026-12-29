@@ -1,6 +1,8 @@
 # NovaVPN ProGuard rules
 -keepattributes *Annotation*
 
-# Keep OpenVPN (ics-openvpn / vpnLib) classes & AIDL interfaces
--keep class de.blinkt.openvpn.** { *; }
--dontwarn de.blinkt.openvpn.**
+# Keep Xray / Go mobile bindings (libv2ray.aar)
+-keep class libv2ray.** { *; }
+-keep class go.** { *; }
+-dontwarn libv2ray.**
+-dontwarn go.**

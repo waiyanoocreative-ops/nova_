@@ -8,8 +8,6 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <!-- Needed for the Split Tunneling installed-apps picker -->
-    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
 
     <application
         android:name=".NovaVpnApp"
@@ -31,9 +29,9 @@
             </intent-filter>
         </activity>
 
-        <!-- OpenVPN core service from open-source ics-openvpn (vpnLib) -->
+        <!-- Xray-core VLESS / Trojan / Shadowsocks VpnService -->
         <service
-            android:name="de.blinkt.openvpn.core.OpenVPNService"
+            android:name=".vpn.NovaXrayVpnService"
             android:exported="false"
             android:foregroundServiceType="specialUse"
             android:permission="android.permission.BIND_VPN_SERVICE">
@@ -44,11 +42,6 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="vpn" />
         </service>
-
-        <service
-            android:name="de.blinkt.openvpn.core.keepVPNAlive"
-            android:exported="false"
-            android:permission="android.permission.BIND_JOB_SERVICE" />
 
     </application>
 

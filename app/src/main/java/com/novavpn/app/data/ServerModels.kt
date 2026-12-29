@@ -18,10 +18,13 @@ data class VpnServer(
     val uptimeMinutes: Int,
     val operator: String,
     val pinned: Boolean,
-    val ovpnBase64: String
+    val ovpnBase64: String,
+    val xrayOutboundJson: String = ""
 ) {
+    val isXray: Boolean get() = xrayOutboundJson.isNotBlank()
+    val hasConfig: Boolean get() = isXray || ovpnBase64.isNotBlank()
     val isUdp: Boolean get() = protocol.equals("udp", ignoreCase = true)
-    val protocolLabel: String get() = "${protocol.uppercase()} $port"
+    val protocolLabel: String get() = protocol.uppercase()
 
     val displayCountryName: String
         get() = when (countryShort.uppercase()) {
@@ -32,13 +35,27 @@ data class VpnServer(
             "US" -> "United States"
             "GB" -> "United Kingdom"
             "TW" -> "Taiwan"
+            "HK" -> "Hong Kong"
+            "SG" -> "Singapore"
+            "JP" -> "Japan"
+            "DE" -> "Germany"
+            "FR" -> "France"
+            "NL" -> "Netherlands"
+            "CA" -> "Canada"
+            "TH" -> "Thailand"
+            "IN" -> "India"
+            "AU" -> "Australia"
+            "ID" -> "Indonesia"
+            "MY" -> "Malaysia"
             else -> countryLong
         }
 
     val quality: ServerQuality
         get() = when {
-            speedMbps >= 100.0 && (pingMs == null || pingMs <= 600) -> ServerQuality.GOOD
-            speedMbps >= 30.0 && (pingMs == null || pingMs <= 1200) -> ServerQuality.MEDIUM
+            pingMs != null && pingMs <= 700 -> ServerQuality.GOOD
+            pingMs != null && pingMs <= 1600 -> ServerQuality.MEDIUM
+            speedMbps >= 150.0 -> ServerQuality.GOOD
+            speedMbps >= 60.0 -> ServerQuality.MEDIUM
             else -> ServerQuality.SLOW
         }
 }

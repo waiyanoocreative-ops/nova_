@@ -14,9 +14,9 @@ val keystoreProps = Properties().apply {
 }
 
 val serversUrl = (project.findProperty("NOVAVPN_SERVERS_URL") as String?)
-    ?: "https://raw.githubusercontent.com/YOUR_GITHUB_USER/YOUR_REPO_NAME/main/data/servers.json"
+    ?: "https://raw.githubusercontent.com/waiyanoocreative-ops/nova_/main/data/servers.json"
 val configUrl = (project.findProperty("NOVAVPN_CONFIG_URL") as String?)
-    ?: "https://raw.githubusercontent.com/YOUR_GITHUB_USER/YOUR_REPO_NAME/main/data/app_config.json"
+    ?: "https://raw.githubusercontent.com/waiyanoocreative-ops/nova_/main/data/app_config.json"
 
 android {
     namespace = "com.novavpn.app"
@@ -26,8 +26,8 @@ android {
         applicationId = "com.novavpn.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 11
-        versionName = "1.3.5"
+        versionCode = 12
+        versionName = "2.0.0"
 
         buildConfigField("String", "SERVERS_URL", "\"$serversUrl\"")
         buildConfigField("String", "CONFIG_URL", "\"$configUrl\"")
@@ -75,20 +75,15 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    packaging {
-        jniLibs {
-            // Required so libovpnexec.so can be executed from nativeLibraryDir on Android 9+
-            useLegacyPackaging = true
-        }
-    }
-
     kotlinOptions {
         jvmTarget = "17"
     }
 }
 
 dependencies {
-    implementation(project(":vpnLib"))
+    // Official Xray-core Android AAR (downloaded automatically by GitHub Actions)
+    implementation(files("libs/libv2ray.aar"))
+
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("com.google.android.material:material:1.12.0")

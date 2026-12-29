@@ -32,7 +32,7 @@ class ServerRepository(private val context: Context) {
     suspend fun loadInitialServers(): ServerListResult = withContext(Dispatchers.IO) {
         if (serversCacheFile.exists()) {
             parseServerList(serversCacheFile.readText(), ServerSource.CACHE)?.let {
-                if (it.servers.any { s -> s.ovpnBase64.isNotBlank() }) return@withContext it
+                if (it.servers.any { s -> s.isXray }) return@withContext it
             }
         }
         loadSeedServers()
@@ -152,7 +152,8 @@ class ServerRepository(private val context: Context) {
                         uptimeMinutes = obj.optInt("uptimeMinutes", 0),
                         operator = obj.optString("operator", "Community"),
                         pinned = obj.optBoolean("pinned", false),
-                        ovpnBase64 = obj.optString("ovpnBase64", "")
+                        ovpnBase64 = obj.optString("ovpnBase64", ""),
+                        xrayOutboundJson = obj.optJSONObject("xrayOutbound")?.toString().orEmpty()
                     )
                 )
             }

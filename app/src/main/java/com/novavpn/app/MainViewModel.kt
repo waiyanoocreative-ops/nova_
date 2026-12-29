@@ -225,13 +225,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
         // Prefer healthy backup servers in the SAME country first
         val rankedSameCountry = all.filter {
-            it.ovpnBase64.isNotBlank() &&
+            it.isXray &&
                 it.id !in usedIds &&
                 it.id !in failedServerUntilMs &&
                 it.countryShort == primary.countryShort
         }.sortedWith(
-            compareBy<VpnServer> { if (it.isUdp) 0 else 1 }
-                .thenBy { if (it.port == 443) 0 else if (it.port == 995) 1 else 2 }
+            compareBy<VpnServer> { it.quality.sortOrder }
                 .thenBy { it.pingMs ?: Int.MAX_VALUE }
         )
         for (srv in rankedSameCountry.take(3)) {
@@ -242,11 +241,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
         // Then fill remaining slots with best healthy servers from different countries
         val rankedOthers = all.filter {
-            it.ovpnBase64.isNotBlank() && it.id !in usedIds && it.id !in failedServerUntilMs
+            it.isXray && it.id !in usedIds && it.id !in failedServerUntilMs
         }.sortedWith(
-            compareBy<VpnServer> { if (it.isUdp) 0 else 1 }
-                .thenBy { if (it.port == 443) 0 else if (it.port == 995) 1 else 2 }
-                .thenBy { it.quality.sortOrder }
+            compareBy<VpnServer> { it.quality.sortOrder }
                 .thenBy { it.pingMs ?: Int.MAX_VALUE }
         )
 
@@ -381,9 +378,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         return list.sortedWith(
             compareByDescending<VpnServer> { it.pinned }
                 .thenBy { it.quality.sortOrder }
-                .thenBy { if (it.port == 443) 0 else if (it.port == 995) 1 else 2 }
-                .thenByDescending { it.speedMbps }
                 .thenBy { it.pingMs ?: Int.MAX_VALUE }
+                .thenByDescending { it.speedMbps }
         )
     }
 
@@ -403,9 +399,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     companion object {
-        private const val MAX_FAILOVER_SERVERS = 8
-        private const val WAIT_REPLY_TIMEOUT_MS = 8_000L
-        private const val AUTH_TIMEOUT_MS = 20_000L
+        private const val MAX_FAILOVER_SERVERS = 6
+        private const val WAIT_REPLY_TIMEOUT_MS = 6_000L
+        private const val AUTH_TIMEOUT_MS = 12_000L
         private const val FAILED_COOLDOWN_MS = 5 * 60_000L
     }
 }

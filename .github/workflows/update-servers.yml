@@ -17,7 +17,7 @@ concurrency:
 jobs:
   fetch-and-commit:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
 
     steps:
       - name: Checkout repository
@@ -28,7 +28,16 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Fetch top 30 OpenVPN servers from VPN Gate
+      - name: Download Xray-core Linux binary for real end-to-end verification
+        run: |
+          mkdir -p /tmp/xray
+          curl -fsSL -o /tmp/xray/xray.zip "https://github.com/XTLS/Xray-core/releases/latest/download/Xray-linux-64.zip"
+          unzip -q /tmp/xray/xray.zip -d /tmp/xray
+          chmod +x /tmp/xray/xray
+          echo "XRAY_BIN=/tmp/xray/xray" >> "$GITHUB_ENV"
+          /tmp/xray/xray version | head -n 1
+
+      - name: Fetch & verify live Xray (VLESS / Trojan / Shadowsocks) servers
         run: node scripts/fetch-servers.js
 
       - name: Commit updated servers.json if changed
@@ -44,5 +53,5 @@ jobs:
             echo "No server list changes to commit."
             exit 0
           fi
-          git commit -m "chore(servers): update VPN Gate OpenVPN server list"
+          git commit -m "chore(servers): update verified Xray VLESS/Trojan/SS server list"
           git push

@@ -16,7 +16,7 @@
     <string name="status_error">Connection Error</string>
     <string name="status_hint_disconnected">Tap the power button to connect</string>
     <string name="status_hint_connecting">Preparing tunnel…</string>
-    <string name="status_hint_connected">Your traffic is encrypted through OpenVPN</string>
+    <string name="status_hint_connected">Your traffic is encrypted through Xray</string>
     <string name="status_hint_disconnecting">Closing tunnel safely…</string>
     <string name="selected_server_label">Selected Location</string>
     <string name="change_server">Change</string>

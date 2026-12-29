@@ -5,8 +5,8 @@ import com.novavpn.app.ads.AdManager
 import com.novavpn.app.ads.NoOpAdManager
 import com.novavpn.app.data.ServerRepository
 import com.novavpn.app.data.UserPreferences
-import com.novavpn.app.vpn.IcsOpenVpnEngine
 import com.novavpn.app.vpn.VpnEngine
+import com.novavpn.app.vpn.XrayVpnEngine
 
 class NovaVpnApp : Application() {
 
@@ -26,9 +26,9 @@ class NovaVpnApp : Application() {
         super.onCreate()
         serverRepository = ServerRepository(this)
         userPreferences = UserPreferences(this)
-        // Real OpenVPN engine powered by open-source ics-openvpn (vpnLib)
-        vpnEngine = IcsOpenVpnEngine(this)
-        // Modular AdManager stub — swap to AdMob implementation later when ready
+        // DPI-resistant Xray Core (VLESS / Trojan / Shadowsocks) via libv2ray.aar
+        vpnEngine = XrayVpnEngine(this)
+        // Modular AdManager stub — ready for Start.io / Unity Ads / AdMob later
         adManager = NoOpAdManager()
     }
 }
