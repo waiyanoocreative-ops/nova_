@@ -264,12 +264,14 @@ class HomeFragment : Fragment() {
             VpnState.DISCONNECTED -> ContextCompat.getColor(ctx, R.color.nova_primary)
             else -> accentColor
         }
-        val glowColor = when (status.state) {
-            VpnState.CONNECTED -> 0x45D8FA00.toInt()
-            VpnState.CONNECTING, VpnState.DISCONNECTING -> 0x35F59E0B.toInt()
-            VpnState.ERROR -> 0x35F43F5E.toInt()
-            VpnState.DISCONNECTED -> 0x26D8FA00.toInt()
-        }
+        binding.radarPulseView.setMode(
+            when (status.state) {
+                VpnState.CONNECTED -> RadarPulseView.Mode.CONNECTED
+                VpnState.CONNECTING, VpnState.DISCONNECTING -> RadarPulseView.Mode.CONNECTING
+                VpnState.ERROR -> RadarPulseView.Mode.ERROR
+                VpnState.DISCONNECTED -> RadarPulseView.Mode.IDLE
+            }
+        )
         (binding.connectRing.background.mutate() as? GradientDrawable)?.apply {
             setColor(
                 if (status.state == VpnState.CONNECTED) {
@@ -279,11 +281,6 @@ class HomeFragment : Fragment() {
                 }
             )
             setStroke((2 * resources.displayMetrics.density).toInt(), ringColor)
-        }
-        (binding.connectGlow.background.mutate() as? GradientDrawable)?.apply {
-            gradientType = GradientDrawable.RADIAL_GRADIENT
-            gradientRadius = 128 * resources.displayMetrics.density
-            colors = intArrayOf(glowColor, 0x00141519)
         }
         ImageViewCompat.setImageTintList(
             binding.ivPowerIcon,

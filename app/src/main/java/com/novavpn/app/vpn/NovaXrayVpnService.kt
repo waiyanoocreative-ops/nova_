@@ -150,6 +150,7 @@ class NovaXrayVpnService : VpnService() {
                 )
             }
             updateNotification("Connected · $serverName")
+            showConnectedAlertNotification(serverName)
             startStatsPolling(controller, serverName)
         } catch (e: Exception) {
             Log.e(TAG, "Xray startTunnel failed", e)
@@ -255,7 +256,16 @@ class NovaXrayVpnService : VpnService() {
                 description = "Shows active NovaVPN connection status"
                 setShowBadge(false)
             }
+            val alertChannel = NotificationChannel(
+                ALERT_CHANNEL_ID,
+                "NovaVPN Alerts",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "Alerts you when NovaVPN finishes connecting"
+                enableVibration(true)
+            }
             mgr.createNotificationChannel(channel)
+            mgr.createNotificationChannel(alertChannel)
         }
     }
 
@@ -296,7 +306,28 @@ class NovaXrayVpnService : VpnService() {
         mgr.notify(NOTIF_ID, buildNotification(text))
     }
 
+    private fun showConnectedAlertNotification(serverName: String) {
+        val mgr = getSystemService(NotificationManager::class.java)
+        val openAppIntent = PendingIntent.getActivity(
+            this,
+            2,
+            Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        val alert = NotificationCompat.Builder(this, ALERT_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_nav_home)
+            .setContentTitle("NovaVPN Protected")
+            .setContentText("Connected to $serverName · Your traffic is encrypted")
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setAutoCancel(true)
+            .setContentIntent(openAppIntent)
+            .build()
+        runCatching { mgr.notify(NOTIF_ALERT_ID, alert) }
+    }
+
     private fun stopForegroundCompat() {
+        runCatching { getSystemService(NotificationManager::class.java).cancel(NOTIF_ALERT_ID) }
         stopForeground(STOP_FOREGROUND_REMOVE)
     }
 
@@ -314,7 +345,9 @@ class NovaXrayVpnService : VpnService() {
     companion object {
         private const val TAG = "NovaXray"
         private const val CHANNEL_ID = "novavpn_xray"
+        private const val ALERT_CHANNEL_ID = "novavpn_alerts"
         private const val NOTIF_ID = 2001
+        private const val NOTIF_ALERT_ID = 2002
 
         const val ACTION_START = "com.novavpn.app.XRAY_START"
         const val ACTION_STOP = "com.novavpn.app.XRAY_STOP"

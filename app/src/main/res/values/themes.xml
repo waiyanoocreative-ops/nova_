@@ -11,6 +11,8 @@
         <item name="colorOnSurface">@color/nova_text_primary</item>
         <item name="colorOutline">@color/nova_outline</item>
         <item name="colorError">@color/nova_error</item>
+        <item name="android:fontFamily">@font/nova_sans</item>
+        <item name="fontFamily">@font/nova_sans</item>
     </style>
 
     <style name="NovaBottomNavIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
