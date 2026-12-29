@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-29T17:00:00.000Z",
+  "updatedAt": "2026-12-29T17:22:19.282074Z",
   "minVersionCode": 1,
   "latestVersionName": "2.4.1",
   "updateApkUrl": "",
@@ -19,7 +19,7 @@
     "bannerEnabled": true,
     "interstitialEnabled": true,
     "rewardedEnabled": false,
-    "interstitialCooldownSeconds": 0
+    "interstitialCooldownSeconds": 30
   },
   "serverControl": {
     "pinnedIds": [],
