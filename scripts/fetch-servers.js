@@ -181,9 +181,9 @@ function parseVless(uri) {
   const encryption = (u.searchParams.get('encryption') || 'none').trim() || 'none';
   if (encryption !== 'none') return null;
 
-  const userObj = { id, encryption: 'none' };
+  const outboundSettings = { address, port, id, encryption: 'none' };
   if (rawFlow && VALID_FLOWS.has(rawFlow) && streamSettings.network === 'tcp' && streamSettings.security !== 'none') {
-    userObj.flow = rawFlow;
+    outboundSettings.flow = rawFlow;
   }
 
   const securityBonus = streamSettings.security === 'reality' ? 200 : (streamSettings.security === 'tls' ? 120 : 0);
@@ -198,9 +198,7 @@ function parseVless(uri) {
     outbound: {
       tag: 'proxy',
       protocol: 'vless',
-      settings: {
-        vnext: [{ address, port, users: [userObj] }]
-      },
+      settings: outboundSettings,
       streamSettings
     }
   };
@@ -229,9 +227,7 @@ function parseTrojan(uri) {
     outbound: {
       tag: 'proxy',
       protocol: 'trojan',
-      settings: {
-        servers: [{ address, port, password }]
-      },
+      settings: { address, port, password },
       streamSettings
     }
   };
@@ -274,9 +270,7 @@ function parseShadowsocks(uri) {
       outbound: {
         tag: 'proxy',
         protocol: 'shadowsocks',
-        settings: {
-          servers: [{ address, port, method, password }]
-        }
+        settings: { address, port, method, password }
       }
     };
   } catch {
@@ -415,7 +409,8 @@ async function filterValidCandidates(batch, basePort) {
   const whole = await validateXrayConfig(buildTestConfig(batch, basePort));
   if (whole.ok) return batch;
   if (batch.length === 1) {
-    const reason = (whole.output.split('\n').pop() || whole.output).slice(0, 220);
+    const lines = whole.output.split('\n').map((l) => l.trim()).filter(Boolean);
+    const reason = (lines.slice(-2).join(' | ') || whole.output).slice(0, 500);
     console.warn(`[skip] Invalid Xray node (${batch[0].protocol} ${batch[0].address}:${batch[0].port}): ${reason}`);
     return [];
   }
