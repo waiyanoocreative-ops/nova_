@@ -287,7 +287,7 @@ class AdminActivity : AppCompatActivity() {
         val baseAnn = base?.optJSONObject("announcement")
         val baseAds = base?.optJSONObject("ads")
         val baseSc = base?.optJSONObject("serverControl")
-        val cooldown = binding.etAdCooldown.text?.toString()?.toIntOrNull()?.coerceAtLeast(30) ?: 180
+        val cooldown = binding.etAdCooldown.text?.toString()?.toIntOrNull()?.coerceAtLeast(0) ?: 180
         val appId = binding.etAdAppId.text?.toString()?.trim().orEmpty().ifBlank { DEFAULT_STARTIO_APP_ID }
 
         return JSONObject().apply {

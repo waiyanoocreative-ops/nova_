@@ -92,13 +92,23 @@ class HomeFragment : Fragment() {
 
         locationAdapter = HomeLocationAdapter(
             onServerClick = { server ->
-                val switching = viewModel.selectServer(server, autoSwitchIfActive = true)
-                if (switching) {
-                    Toast.makeText(
-                        requireContext(),
-                        getString(R.string.servers_switching_toast, server.displayCountryName),
-                        Toast.LENGTH_SHORT
-                    ).show()
+                val state = viewModel.uiState.value
+                val isActive = state.vpnStatus.state == VpnState.CONNECTED || state.vpnStatus.state == VpnState.CONNECTING
+                val isDifferent = state.vpnStatus.activeServer?.id != server.id
+                if (isActive && isDifferent) {
+                    val act = activity ?: return@HomeLocationAdapter
+                    viewModel.adManager.showConnectInterstitialIfReady(act) {
+                        val switching = viewModel.selectServer(server, autoSwitchIfActive = true)
+                        if (switching && isAdded) {
+                            Toast.makeText(
+                                requireContext(),
+                                getString(R.string.servers_switching_toast, server.displayCountryName),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    }
+                } else {
+                    viewModel.selectServer(server, autoSwitchIfActive = true)
                 }
             },
             onMoreClick = {

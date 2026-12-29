@@ -39,14 +39,28 @@ class ServersFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         adapter = ServerAdapter { server ->
-            val switching = viewModel.selectServer(server, autoSwitchIfActive = true)
-            val toastRes = if (switching) R.string.servers_switching_toast else R.string.servers_selected_toast
-            Toast.makeText(
-                requireContext(),
-                getString(toastRes, server.displayCountryName),
-                Toast.LENGTH_SHORT
-            ).show()
-            (activity as? MainActivity)?.openHomeTab()
+            val state = viewModel.uiState.value
+            val isActive = state.vpnStatus.state == com.novavpn.app.vpn.VpnState.CONNECTED ||
+                state.vpnStatus.state == com.novavpn.app.vpn.VpnState.CONNECTING
+            val isDifferent = state.vpnStatus.activeServer?.id != server.id
+            val doSelect = {
+                val switching = viewModel.selectServer(server, autoSwitchIfActive = true)
+                if (isAdded) {
+                    val toastRes = if (switching) R.string.servers_switching_toast else R.string.servers_selected_toast
+                    Toast.makeText(
+                        requireContext(),
+                        getString(toastRes, server.displayCountryName),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    (activity as? MainActivity)?.openHomeTab()
+                }
+            }
+            if (isActive && isDifferent) {
+                val act = activity ?: return@ServerAdapter
+                viewModel.adManager.showConnectInterstitialIfReady(act) { doSelect() }
+            } else {
+                doSelect()
+            }
         }
 
         binding.rvServers.layoutManager = LinearLayoutManager(requireContext())
@@ -67,15 +81,29 @@ class ServersFragment : Fragment() {
         }
 
         binding.cardAutoFastest.setOnClickListener {
-            val fastest = viewModel.uiState.value.servers.firstOrNull() ?: return@setOnClickListener
-            val switching = viewModel.selectServer(fastest, autoSwitchIfActive = true)
-            val toastRes = if (switching) R.string.servers_switching_toast else R.string.servers_selected_toast
-            Toast.makeText(
-                requireContext(),
-                getString(toastRes, "${fastest.displayCountryName} (Auto Fastest)"),
-                Toast.LENGTH_SHORT
-            ).show()
-            (activity as? MainActivity)?.openHomeTab()
+            val state = viewModel.uiState.value
+            val fastest = state.servers.firstOrNull() ?: return@setOnClickListener
+            val isActive = state.vpnStatus.state == com.novavpn.app.vpn.VpnState.CONNECTED ||
+                state.vpnStatus.state == com.novavpn.app.vpn.VpnState.CONNECTING
+            val isDifferent = state.vpnStatus.activeServer?.id != fastest.id
+            val doSelect = {
+                val switching = viewModel.selectServer(fastest, autoSwitchIfActive = true)
+                if (isAdded) {
+                    val toastRes = if (switching) R.string.servers_switching_toast else R.string.servers_selected_toast
+                    Toast.makeText(
+                        requireContext(),
+                        getString(toastRes, "${fastest.displayCountryName} (Auto Fastest)"),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    (activity as? MainActivity)?.openHomeTab()
+                }
+            }
+            if (isActive && isDifferent) {
+                val act = activity ?: return@setOnClickListener
+                viewModel.adManager.showConnectInterstitialIfReady(act) { doSelect() }
+            } else {
+                doSelect()
+            }
         }
 
         viewLifecycleOwner.lifecycleScope.launch {

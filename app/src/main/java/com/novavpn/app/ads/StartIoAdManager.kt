@@ -19,8 +19,8 @@ import com.startapp.sdk.adsbase.adlisteners.AdDisplayListener
  * Remote control via `data/app_config.json`:
  * - `ads.enabled` (Boolean): master on/off switch
  * - `ads.provider` (String): must be "startio" to activate
- * - `ads.appId` (String): owner's Start.io App ID (no secret; safe in config)
- * - `ads.bannerEnabled` / `ads.interstitialEnabled` / `ads.interstitialCooldownSeconds`
+ * - `ads.appId` (String): owner's Start.io App ID
+ * - `ads.bannerEnabled` / `ads.interstitialEnabled` / `ads.interstitialCooldownSeconds` (0 = every connect/switch)
  *
  * Debug builds automatically enable Start.io Test Ads so testing never risks invalid clicks.
  */
@@ -30,6 +30,7 @@ class StartIoAdManager(private val appContext: Context) : AdManager {
     private var initializedAppId: String? = null
     private var lastInterstitialShownMs: Long = 0L
     private var bannerAttached = false
+    private var preloadedAd: StartAppAd? = null
 
     private fun isStartIoActive(): Boolean {
         return config.enabled && config.provider.equals("startio", ignoreCase = true)
@@ -53,11 +54,24 @@ class StartIoAdManager(private val appContext: Context) : AdManager {
             StartAppSDK.setTestAdsEnabled(BuildConfig.DEBUG)
             initializedAppId = appId
         }
+        preloadInterstitial()
+    }
+
+    private fun preloadInterstitial() {
+        if (!isStartIoActive() || !config.interstitialEnabled || resolveAppId().isEmpty()) return
+        runCatching {
+            val ad = StartAppAd(appContext)
+            ad.loadAd()
+            preloadedAd = ad
+        }
     }
 
     override fun updateConfig(config: AdConfig) {
         this.config = config
         ensureInitialized()
+        if (isStartIoActive() && config.interstitialEnabled && preloadedAd == null) {
+            preloadInterstitial()
+        }
     }
 
     override fun isBannerEnabled(): Boolean {
@@ -93,9 +107,9 @@ class StartIoAdManager(private val appContext: Context) : AdManager {
             onContinue()
             return
         }
-        val cooldownMs = config.interstitialCooldownSeconds.coerceAtLeast(30) * 1000L
+        val cooldownMs = config.interstitialCooldownSeconds.coerceAtLeast(0) * 1000L
         val now = System.currentTimeMillis()
-        if (now - lastInterstitialShownMs < cooldownMs) {
+        if (cooldownMs > 0L && now - lastInterstitialShownMs < cooldownMs) {
             onContinue()
             return
         }
@@ -108,20 +122,28 @@ class StartIoAdManager(private val appContext: Context) : AdManager {
             }
         }
         runCatching {
-            val ad = StartAppAd(activity)
+            val ad = preloadedAd ?: StartAppAd(activity)
+            preloadedAd = null
             val shown = ad.showAd(object : AdDisplayListener {
-                override fun adHidden(p0: Ad?) = proceedOnce()
+                override fun adHidden(p0: Ad?) {
+                    preloadInterstitial()
+                    proceedOnce()
+                }
                 override fun adDisplayed(p0: Ad?) {
                     lastInterstitialShownMs = System.currentTimeMillis()
                 }
                 override fun adClicked(p0: Ad?) = Unit
-                override fun adNotDisplayed(p0: Ad?) = proceedOnce()
+                override fun adNotDisplayed(p0: Ad?) {
+                    preloadInterstitial()
+                    proceedOnce()
+                }
             })
             if (!shown) {
-                ad.loadAd()
+                preloadInterstitial()
                 proceedOnce()
             }
         }.onFailure {
+            preloadInterstitial()
             proceedOnce()
         }
     }
@@ -131,7 +153,6 @@ class StartIoAdManager(private val appContext: Context) : AdManager {
         onRewarded: () -> Unit,
         onDismissed: () -> Unit
     ) {
-        // Optional future rewarded flow
         onDismissed()
     }
 
