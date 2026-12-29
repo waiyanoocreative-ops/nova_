@@ -33,10 +33,15 @@ const FEEDS = [
 ];
 
 const FETCH_TIMEOUT_MS = 20000;
-const TEST_URL = 'https://www.gstatic.com/generate_204';
-const MAX_CANDIDATES_TO_TEST = 160;
+const MAX_CANDIDATES_TO_TEST = 240;
 const TEST_BATCH_SIZE = 20;
 const DEFAULT_MAX_SERVERS = 30;
+const VALID_FINGERPRINTS = new Set(['chrome', 'firefox', 'safari', 'ios', 'android', 'edge', '360', 'qq', 'random', 'randomized']);
+const VALID_FLOWS = new Set(['xtls-rprx-vision', 'xtls-rprx-vision-udp443']);
+const VALID_ALPNS = new Set(['h2', 'http/1.1', 'h3']);
+const UUID_RE = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+const SHORT_ID_RE = /^[0-9a-fA-F]{0,16}$/;
+const B64URL_RE = /^[A-Za-z0-9\-_]+=*$/;
 
 function loadConfig() {
   const defaults = { pinnedIds: [], blockedIds: [], maxServers: DEFAULT_MAX_SERVERS };
@@ -89,12 +94,24 @@ function sanitizeId(str) {
   return String(str).toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 64);
 }
 
+function isValidRealityPublicKey(pbk) {
+  if (!pbk || !B64URL_RE.test(pbk)) return false;
+  try {
+    const norm = pbk.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = norm + '='.repeat((4 - (norm.length % 4)) % 4);
+    return Buffer.from(padded, 'base64').length === 32;
+  } catch {
+    return false;
+  }
+}
+
 function buildStreamSettings(params, defaultHost) {
   const network = (params.get('type') || 'tcp').toLowerCase();
   const security = (params.get('security') || 'none').toLowerCase();
-  const sni = params.get('sni') || params.get('peer') || defaultHost || '';
-  const fp = params.get('fp') || 'chrome';
-  const host = params.get('host') || sni || defaultHost || '';
+  const sni = (params.get('sni') || params.get('peer') || defaultHost || '').trim();
+  const rawFp = (params.get('fp') || 'chrome').toLowerCase().trim();
+  const fp = VALID_FINGERPRINTS.has(rawFp) ? rawFp : 'chrome';
+  const host = (params.get('host') || sni || defaultHost || '').trim();
   const rawPath = safeDecode(params.get('path') || '/');
 
   if (!['tcp', 'ws', 'grpc', 'httpupgrade', 'xhttp'].includes(network)) return null;
@@ -103,38 +120,43 @@ function buildStreamSettings(params, defaultHost) {
   const stream = { network, security };
 
   if (security === 'tls') {
-    const alpn = (params.get('alpn') || '').split(',').map((s) => s.trim()).filter(Boolean);
-    stream.tlsSettings = {
+    const alpn = (params.get('alpn') || '')
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter((s) => VALID_ALPNS.has(s));
+    const tls = {
       serverName: sni,
-      allowInsecure: params.get('allowInsecure') === '1' || params.get('insecure') === '1',
       fingerprint: fp
     };
-    if (alpn.length > 0) stream.tlsSettings.alpn = alpn;
+    if (alpn.length > 0) tls.alpn = alpn;
+    stream.tlsSettings = tls;
   } else if (security === 'reality') {
-    const pbk = params.get('pbk') || '';
-    if (!pbk || !sni) return null;
+    const pbk = (params.get('pbk') || '').trim();
+    const sid = (params.get('sid') || '').trim();
+    if (!isValidRealityPublicKey(pbk) || !sni) return null;
+    if (!SHORT_ID_RE.test(sid) || sid.length % 2 !== 0) return null;
     stream.realitySettings = {
       serverName: sni,
       fingerprint: fp,
       publicKey: pbk,
-      shortId: params.get('sid') || '',
+      shortId: sid,
       spiderX: safeDecode(params.get('spx') || '/')
     };
   }
 
   if (network === 'ws') {
-    stream.wsSettings = { path: rawPath };
-    if (host) stream.wsSettings.headers = { Host: host };
+    stream.wsSettings = { path: rawPath || '/' };
+    if (host) stream.wsSettings.host = host;
   } else if (network === 'grpc') {
     stream.grpcSettings = {
       serviceName: safeDecode(params.get('serviceName') || ''),
       multiMode: params.get('mode') === 'multi'
     };
   } else if (network === 'httpupgrade') {
-    stream.httpupgradeSettings = { path: rawPath };
+    stream.httpupgradeSettings = { path: rawPath || '/' };
     if (host) stream.httpupgradeSettings.host = host;
   } else if (network === 'xhttp') {
-    stream.xhttpSettings = { path: rawPath };
+    stream.xhttpSettings = { path: rawPath || '/' };
     if (host) stream.xhttpSettings.host = host;
   }
 
@@ -147,7 +169,7 @@ function parseVless(uri) {
   const id = safeDecode(u.username || '').trim();
   const address = (u.hostname || '').replace(/^\[|\]$/g, '');
   const port = parseInt(u.port, 10);
-  if (!id || !address || !Number.isInteger(port) || port < 1 || port > 65535) return null;
+  if (!UUID_RE.test(id) || !address || !Number.isInteger(port) || port < 1 || port > 65535) return null;
 
   const streamSettings = buildStreamSettings(u.searchParams, address);
   if (!streamSettings) return null;
@@ -155,10 +177,13 @@ function parseVless(uri) {
   // Favor DPI-resistant TLS / Reality links for Myanmar ISPs
   if (streamSettings.security === 'none' && port !== 80) return null;
 
-  const flow = u.searchParams.get('flow') || '';
-  const userObj = { id, encryption: u.searchParams.get('encryption') || 'none' };
-  if (flow && streamSettings.network === 'tcp' && streamSettings.security !== 'none') {
-    userObj.flow = flow;
+  const rawFlow = (u.searchParams.get('flow') || '').trim();
+  const encryption = (u.searchParams.get('encryption') || 'none').trim() || 'none';
+  if (encryption !== 'none') return null;
+
+  const userObj = { id, encryption: 'none' };
+  if (rawFlow && VALID_FLOWS.has(rawFlow) && streamSettings.network === 'tcp' && streamSettings.security !== 'none') {
+    userObj.flow = rawFlow;
   }
 
   const securityBonus = streamSettings.security === 'reality' ? 200 : (streamSettings.security === 'tls' ? 120 : 0);
@@ -322,11 +347,19 @@ async function httpGetViaSocks5(proxyPort, targetHost, targetPath, timeoutMs = 3
         sock.write(`GET ${targetPath} HTTP/1.1\r\nHost: ${targetHost}\r\nConnection: close\r\n\r\n`);
       } else {
         respBuf = Buffer.concat([respBuf, chunk]);
+        const headText = respBuf.toString('utf8');
+        if (headText.includes('\r\n\r\n')) {
+          if (/^HTTP\/1\.[01]\s+(204|200)\b/i.test(headText)) {
+            finish({ latencyMs: Math.max(1, Date.now() - start), body: headText });
+          } else {
+            finish(null);
+          }
+        }
       }
     });
     sock.on('end', () => {
       const text = respBuf.toString('utf8');
-      if (text.includes('204') || text.includes('200 OK')) {
+      if (/^HTTP\/1\.[01]\s+(204|200)\b/i.test(text)) {
         finish({ latencyMs: Math.max(1, Date.now() - start), body: text });
       } else {
         finish(null);
@@ -336,41 +369,101 @@ async function httpGetViaSocks5(proxyPort, targetHost, targetPath, timeoutMs = 3
   });
 }
 
-async function testBatchWithXray(batch, basePort) {
-  const inbounds = batch.map((c, idx) => ({
-    tag: `in_${idx}`,
-    listen: '127.0.0.1',
-    port: basePort + idx,
-    protocol: 'socks',
-    settings: { auth: 'noauth', udp: false }
-  }));
-  const outbounds = batch.map((c, idx) => ({
-    ...c.outbound,
-    tag: `out_${idx}`
-  }));
-  const rules = batch.map((_, idx) => ({
-    type: 'field',
-    inboundTag: [`in_${idx}`],
-    outboundTag: `out_${idx}`
-  }));
+function validateXrayConfig(cfg) {
+  return new Promise((resolve) => {
+    const tmpFile = path.join(os.tmpdir(), `xray-val-${Date.now()}-${Math.floor(Math.random() * 1e6)}.json`);
+    fs.writeFileSync(tmpFile, JSON.stringify(cfg), 'utf8');
+    let output = '';
+    const proc = spawn(XRAY_BIN, ['run', '-test', '-c', tmpFile], { stdio: ['ignore', 'pipe', 'pipe'] });
+    proc.stdout.on('data', (d) => { output += d.toString('utf8'); });
+    proc.stderr.on('data', (d) => { output += d.toString('utf8'); });
+    const done = (code) => {
+      try { fs.unlinkSync(tmpFile); } catch {}
+      resolve({ ok: code === 0, output: output.trim() });
+    };
+    proc.once('error', (err) => done(1) || console.warn(`[warn] xray exec error: ${err.message}`));
+    proc.once('exit', done);
+  });
+}
 
-  const cfg = {
-    log: { loglevel: 'none' },
-    inbounds,
-    outbounds,
-    routing: { rules }
+function buildTestConfig(batch, basePort) {
+  return {
+    log: { loglevel: 'error' },
+    inbounds: batch.map((_, idx) => ({
+      tag: `in_${idx}`,
+      listen: '127.0.0.1',
+      port: basePort + idx,
+      protocol: 'socks',
+      settings: { auth: 'noauth', udp: false }
+    })),
+    outbounds: batch.map((c, idx) => ({
+      ...c.outbound,
+      tag: `out_${idx}`
+    })),
+    routing: {
+      domainStrategy: 'AsIs',
+      rules: batch.map((_, idx) => ({
+        type: 'field',
+        inboundTag: [`in_${idx}`],
+        outboundTag: `out_${idx}`
+      }))
+    }
   };
+}
 
+async function filterValidCandidates(batch, basePort) {
+  const whole = await validateXrayConfig(buildTestConfig(batch, basePort));
+  if (whole.ok) return batch;
+  if (batch.length === 1) {
+    const reason = (whole.output.split('\n').pop() || whole.output).slice(0, 220);
+    console.warn(`[skip] Invalid Xray node (${batch[0].protocol} ${batch[0].address}:${batch[0].port}): ${reason}`);
+    return [];
+  }
+  const mid = Math.floor(batch.length / 2);
+  const left = await filterValidCandidates(batch.slice(0, mid), basePort);
+  const right = await filterValidCandidates(batch.slice(mid), basePort + mid);
+  return [...left, ...right];
+}
+
+async function waitForPort(port, timeoutMs = 2500) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (await probeTcp('127.0.0.1', port, 200)) return true;
+    await new Promise((r) => setTimeout(r, 80));
+  }
+  return false;
+}
+
+async function testBatchWithXray(rawBatch, basePort) {
+  const batch = await filterValidCandidates(rawBatch, basePort);
+  if (batch.length === 0) return [];
+
+  const cfg = buildTestConfig(batch, basePort);
   const tmpFile = path.join(os.tmpdir(), `xray-test-${Date.now()}-${basePort}.json`);
   fs.writeFileSync(tmpFile, JSON.stringify(cfg), 'utf8');
 
-  const proc = spawn(XRAY_BIN, ['run', '-c', tmpFile], { stdio: 'ignore' });
-  await new Promise((r) => setTimeout(r, 900));
+  let stderrBuf = '';
+  let exitedEarly = false;
+  let exitCode = null;
+  const proc = spawn(XRAY_BIN, ['run', '-c', tmpFile], { stdio: ['ignore', 'pipe', 'pipe'] });
+  proc.stdout.on('data', (d) => { stderrBuf += d.toString('utf8'); });
+  proc.stderr.on('data', (d) => { stderrBuf += d.toString('utf8'); });
+  proc.once('exit', (code) => {
+    exitedEarly = true;
+    exitCode = code;
+  });
 
   const winners = [];
   try {
+    const ready = await waitForPort(basePort, 3000);
+    if (!ready || exitedEarly) {
+      const msg = stderrBuf.trim().slice(0, 400);
+      console.warn(`[warn] Xray failed to listen (exit=${exitCode}): ${msg || 'timeout'}`);
+      return [];
+    }
+
     const checks = batch.map(async (c, idx) => {
-      const res = await httpGetViaSocks5(basePort + idx, 'www.gstatic.com', '/generate_204', 3500);
+      const res = await httpGetViaSocks5(basePort + idx, 'www.gstatic.com', '/generate_204', 4500);
       if (!res) return null;
       return {
         ...c,
@@ -463,11 +556,11 @@ async function main() {
   }
 
   parsed.sort((a, b) => b.priorityBonus - a.priorityBonus);
-  // Sample diverse mix: top Reality/TLS + some Trojan + some Shadowsocks
-  const reality = parsed.filter((p) => p.security === 'reality').slice(0, 70);
-  const tls = parsed.filter((p) => p.security === 'tls' && p.protocol === 'vless').slice(0, 45);
-  const trojan = parsed.filter((p) => p.protocol === 'trojan').slice(0, 30);
-  const ss = parsed.filter((p) => p.protocol === 'ss').slice(0, 35);
+  // Sample diverse mix: top Reality/TLS + Trojan + Shadowsocks
+  const reality = parsed.filter((p) => p.security === 'reality').slice(0, 90);
+  const tls = parsed.filter((p) => p.security === 'tls' && p.protocol === 'vless').slice(0, 65);
+  const trojan = parsed.filter((p) => p.protocol === 'trojan').slice(0, 40);
+  const ss = parsed.filter((p) => p.protocol === 'ss').slice(0, 45);
   const pool = [...reality, ...tls, ...trojan, ...ss].slice(0, MAX_CANDIDATES_TO_TEST);
 
   console.log(`[info] Parsed ${parsed.length} valid unique nodes. TCP pre-checking ${pool.length}...`);
