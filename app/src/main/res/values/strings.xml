@@ -60,6 +60,7 @@
     <string name="update_now">Update</string>
     <string name="update_later">Later</string>
     <string name="servers_selected_toast">Selected: %1$s</string>
+    <string name="servers_switching_toast">Switching to %1$s…</string>
     <string name="servers_refreshed_remote">Server list updated.</string>
     <string name="servers_refreshed_fallback">Showing saved server list.</string>
     <string name="pinned_badge">PINNED</string>

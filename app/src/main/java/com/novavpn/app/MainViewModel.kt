@@ -50,6 +50,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var failoverIndex = 0
     private var authTimeoutExtended = false
     private var connectWatchdogJob: Job? = null
+    private var switchJob: Job? = null
     // Temporarily skip servers that refused/timed out on this user's network (5-min cooldown)
     private val failedServerUntilMs = mutableMapOf<String, Long>()
 
@@ -185,9 +186,29 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(lastRefreshMessage = null) }
     }
 
-    fun selectServer(server: VpnServer) {
+    fun selectServer(server: VpnServer, autoSwitchIfActive: Boolean = false): Boolean {
+        val currentState = _uiState.value
+        val currentVpn = currentState.vpnStatus.state
+        val isActive = currentVpn == VpnState.CONNECTED || currentVpn == VpnState.CONNECTING
+        val isSameServer = currentState.vpnStatus.activeServer?.id == server.id
+
         viewModelScope.launch { prefs.setSelectedServerId(server.id) }
         _uiState.update { it.copy(selectedServer = server) }
+
+        if (autoSwitchIfActive && isActive && !isSameServer) {
+            switchJob?.cancel()
+            switchJob = viewModelScope.launch {
+                cancelConnectionAttempt()
+                vpnEngine.disconnect()
+                delay(400L)
+                userWantsConnected = true
+                failoverQueue = buildFailoverQueue(server, _uiState.value.servers)
+                failoverIndex = 0
+                attemptCurrentCandidate()
+            }
+            return true
+        }
+        return false
     }
 
     fun connectSelectedOrDisconnect() {
@@ -196,6 +217,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
         viewModelScope.launch {
             if (currentVpn == VpnState.CONNECTED || currentVpn == VpnState.CONNECTING) {
+                switchJob?.cancel()
+                switchJob = null
                 cancelConnectionAttempt()
                 vpnEngine.disconnect()
             } else {

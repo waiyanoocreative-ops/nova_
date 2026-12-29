@@ -39,10 +39,11 @@ class ServersFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         adapter = ServerAdapter { server ->
-            viewModel.selectServer(server)
+            val switching = viewModel.selectServer(server, autoSwitchIfActive = true)
+            val toastRes = if (switching) R.string.servers_switching_toast else R.string.servers_selected_toast
             Toast.makeText(
                 requireContext(),
-                getString(R.string.servers_selected_toast, server.displayCountryName),
+                getString(toastRes, server.displayCountryName),
                 Toast.LENGTH_SHORT
             ).show()
             (activity as? MainActivity)?.openHomeTab()
@@ -67,10 +68,11 @@ class ServersFragment : Fragment() {
 
         binding.cardAutoFastest.setOnClickListener {
             val fastest = viewModel.uiState.value.servers.firstOrNull() ?: return@setOnClickListener
-            viewModel.selectServer(fastest)
+            val switching = viewModel.selectServer(fastest, autoSwitchIfActive = true)
+            val toastRes = if (switching) R.string.servers_switching_toast else R.string.servers_selected_toast
             Toast.makeText(
                 requireContext(),
-                getString(R.string.servers_selected_toast, "${fastest.displayCountryName} (Auto Fastest)"),
+                getString(toastRes, "${fastest.displayCountryName} (Auto Fastest)"),
                 Toast.LENGTH_SHORT
             ).show()
             (activity as? MainActivity)?.openHomeTab()
