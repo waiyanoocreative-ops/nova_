@@ -88,6 +88,7 @@ data class AnnouncementConfig(
 data class AdConfig(
     val enabled: Boolean = false,
     val provider: String = "none",
+    val appId: String = "",
     val bannerEnabled: Boolean = false,
     val interstitialEnabled: Boolean = false,
     val rewardedEnabled: Boolean = false,

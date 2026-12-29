@@ -2,7 +2,7 @@ package com.novavpn.app
 
 import android.app.Application
 import com.novavpn.app.ads.AdManager
-import com.novavpn.app.ads.NoOpAdManager
+import com.novavpn.app.ads.StartIoAdManager
 import com.novavpn.app.data.ServerRepository
 import com.novavpn.app.data.UserPreferences
 import com.novavpn.app.vpn.VpnEngine
@@ -28,7 +28,7 @@ class NovaVpnApp : Application() {
         userPreferences = UserPreferences(this)
         // DPI-resistant Xray Core (VLESS / Trojan / Shadowsocks) via libv2ray.aar
         vpnEngine = XrayVpnEngine(this)
-        // Modular AdManager stub — ready for Start.io / Unity Ads / AdMob later
-        adManager = NoOpAdManager()
+        // Modular Start.io Ads behind AdManager (disabled by default via data/app_config.json)
+        adManager = StartIoAdManager(this)
     }
 }

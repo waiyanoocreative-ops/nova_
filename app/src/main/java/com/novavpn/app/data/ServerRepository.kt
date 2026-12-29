@@ -183,6 +183,7 @@ class ServerRepository(private val context: Context) {
                 ads = AdConfig(
                     enabled = adsObj?.optBoolean("enabled", false) ?: false,
                     provider = adsObj?.optString("provider", "none") ?: "none",
+                    appId = adsObj?.optString("appId", "") ?: "",
                     bannerEnabled = adsObj?.optBoolean("bannerEnabled", false) ?: false,
                     interstitialEnabled = adsObj?.optBoolean("interstitialEnabled", false) ?: false,
                     rewardedEnabled = adsObj?.optBoolean("rewardedEnabled", false) ?: false,

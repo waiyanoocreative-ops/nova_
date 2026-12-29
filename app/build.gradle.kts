@@ -26,8 +26,8 @@ android {
         applicationId = "com.novavpn.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 14
-        versionName = "2.2.0"
+        versionCode = 15
+        versionName = "2.3.0"
 
         buildConfigField("String", "SERVERS_URL", "\"$serversUrl\"")
         buildConfigField("String", "CONFIG_URL", "\"$configUrl\"")
@@ -92,6 +92,9 @@ android {
 dependencies {
     // Official Xray-core Android AAR (downloaded automatically by GitHub Actions)
     implementation(files("libs/libv2ray.aar"))
+
+    // Start.io Ads SDK (remote-controlled via data/app_config.json behind AdManager)
+    implementation("com.startapp:inapp-sdk:5.1.0")
 
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.appcompat:appcompat:1.7.0")
