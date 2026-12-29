@@ -1,4 +1,5 @@
 # Signing keys & secrets (NEVER commit to git)
+signing/
 *.jks
 *.keystore
 *.p12

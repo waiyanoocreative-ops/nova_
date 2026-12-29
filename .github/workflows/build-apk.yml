@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 jobs:
-  build-debug-apks:
+  build-apks:
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
@@ -64,23 +64,70 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build NovaVPN and Admin Panel debug APKs
+      - name: Prepare temporary signing keystore from GitHub Secrets
+        id: signing
+        env:
+          KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > signing-temp.jks
+            cat > keystore.properties <<EOF
+          storeFile=signing-temp.jks
+          storePassword=$KEYSTORE_PASS
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASS
+          EOF
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "Prepared signed release config."
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "Release secrets not configured; falling back to debug APKs."
+          fi
+
+      - name: Build Signed Release APKs (NovaVPN + Admin Panel)
+        if: steps.signing.outputs.signed == 'true'
+        run: |
+          gradle :app:assembleRelease :admin-app:assembleRelease \
+            -PNOVAVPN_SERVERS_URL="https://raw.githubusercontent.com/${{ github.repository }}/${{ github.ref_name }}/data/servers.json" \
+            -PNOVAVPN_CONFIG_URL="https://raw.githubusercontent.com/${{ github.repository }}/${{ github.ref_name }}/data/app_config.json" \
+            --no-daemon
+          ls -lh app/build/outputs/apk/release/*.apk admin-app/build/outputs/apk/release/*.apk
+
+      - name: Build Debug APKs (fallback when secrets absent)
+        if: steps.signing.outputs.signed != 'true'
         run: |
           gradle :app:assembleDebug :admin-app:assembleDebug \
             -PNOVAVPN_SERVERS_URL="https://raw.githubusercontent.com/${{ github.repository }}/${{ github.ref_name }}/data/servers.json" \
             -PNOVAVPN_CONFIG_URL="https://raw.githubusercontent.com/${{ github.repository }}/${{ github.ref_name }}/data/app_config.json" \
             --no-daemon
 
-      - name: Upload NovaVPN APK
+      - name: Cleanup temporary signing files
+        if: always()
+        run: rm -f signing-temp.jks keystore.properties
+
+      - name: Upload NovaVPN Release APKs
+        if: steps.signing.outputs.signed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: NovaVPN-release-apks
+          path: app/build/outputs/apk/release/*.apk
+          retention-days: 30
+
+      - name: Upload NovaVPN Admin Release APK
+        if: steps.signing.outputs.signed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: NovaVPN-Admin-release-apk
+          path: admin-app/build/outputs/apk/release/*.apk
+          retention-days: 30
+
+      - name: Upload NovaVPN Debug APKs
+        if: steps.signing.outputs.signed != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: NovaVPN-debug-apk
           path: app/build/outputs/apk/debug/*.apk
-          retention-days: 14
-
-      - name: Upload NovaVPN Admin APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: NovaVPN-Admin-debug-apk
-          path: admin-app/build/outputs/apk/debug/*.apk
           retention-days: 14
