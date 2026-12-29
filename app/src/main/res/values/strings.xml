@@ -16,15 +16,15 @@
     <string name="status_error">Connection Error</string>
     <string name="status_hint_disconnected">Tap the power button to connect</string>
     <string name="status_hint_connecting">Preparing tunnel…</string>
-    <string name="status_hint_connected">Your traffic is encrypted through Xray</string>
+    <string name="status_hint_connected">Your connection is encrypted and protected</string>
     <string name="status_hint_disconnecting">Closing tunnel safely…</string>
     <string name="selected_server_label">Selected Location</string>
     <string name="change_server">Change</string>
     <string name="no_server_selected">Choose a server</string>
-    <string name="phase1_vpn_note">OpenVPN · Powered by free GitHub Actions server sync</string>
+    <string name="phase1_vpn_note">Fast · Encrypted · Unlimited</string>
     <string name="traffic_stats_format">↓ %1$s (%2$s)   ·   ↑ %3$s (%4$s)</string>
     <string name="vpn_permission_denied">VPN permission is required to connect.</string>
-    <string name="ad_placeholder_label">Ad Space (Disabled — Controlled by Admin Config)</string>
+    <string name="ad_placeholder_label">Sponsored</string>
     <string name="maintenance_title">Maintenance Mode</string>
     <string name="announcement_dismiss">Dismiss</string>
     <string name="protocol_udp">UDP</string>
@@ -60,8 +60,8 @@
     <string name="update_now">Update</string>
     <string name="update_later">Later</string>
     <string name="servers_selected_toast">Selected: %1$s</string>
-    <string name="servers_refreshed_remote">Updated from GitHub server list.</string>
-    <string name="servers_refreshed_fallback">Using offline fallback (remote URL not configured or unreachable).</string>
+    <string name="servers_refreshed_remote">Server list updated.</string>
+    <string name="servers_refreshed_fallback">Showing saved server list.</string>
     <string name="pinned_badge">PINNED</string>
 
     <!-- Settings Screen -->
@@ -86,10 +86,10 @@
     <string name="save">Save</string>
     <string name="settings_section_engine">Engine &amp; Backend</string>
     <string name="settings_engine_title">VPN Engine</string>
-    <string name="settings_engine_desc">StubPreviewEngine · Modular interface ready for ics-openvpn (vpn/vpn auth, legacy CBC cipher fallback)</string>
+    <string name="settings_engine_desc">Encrypted high-speed tunnel engine</string>
     <string name="settings_ads_title">Ads Status</string>
     <string name="settings_ads_desc_off">Disabled (controlled remotely via Admin config)</string>
     <string name="settings_ads_desc_on">Enabled in remote config (SDK not bundled in Phase 1)</string>
     <string name="settings_version_format">NovaVPN v%1$s (%2$d)</string>
-    <string name="settings_about_desc">Original dark UI · Free GitHub Actions backend · Zero Cloudflare infrastructure</string>
+    <string name="settings_about_desc">Fast, lightweight &amp; private VPN</string>
 </resources>
