@@ -6,9 +6,11 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.TrafficStats
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
+import android.os.Process
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.novavpn.app.MainActivity
@@ -29,7 +31,6 @@ import kotlinx.coroutines.launch
 import libv2ray.CoreCallbackHandler
 import libv2ray.CoreController
 import libv2ray.Libv2ray
-import org.json.JSONArray
 
 /**
  * Native Android VpnService powered by official Xray-core (`libv2ray.aar` v26.12.22).
@@ -163,23 +164,30 @@ class NovaXrayVpnService : VpnService() {
 
     private fun startStatsPolling(controller: CoreController, serverName: String) {
         statsJob?.cancel()
+        val uid = Process.myUid()
+        val baseRx = TrafficStats.getUidRxBytes(uid).coerceAtLeast(0L)
+        val baseTx = TrafficStats.getUidTxBytes(uid).coerceAtLeast(0L)
+        lastBytesIn = 0L
+        lastBytesOut = 0L
+        lastStatsTimeMs = System.currentTimeMillis()
+
         statsJob = scope.launch {
             while (isActive && controller.isRunning) {
                 delay(1000L)
                 try {
-                    val raw = controller.queryAllOutboundTrafficStats()
-                    var totalIn = lastBytesIn
-                    var totalOut = lastBytesOut
-                    if (!raw.isNullOrBlank() && raw.trim().startsWith("[")) {
-                        val arr = JSONArray(raw)
-                        for (i in 0 until arr.length()) {
-                            val obj = arr.optJSONObject(i) ?: continue
-                            if (obj.optString("tag") == "proxy") {
-                                totalIn = obj.optLong("downlink", totalIn)
-                                totalOut = obj.optLong("uplink", totalOut)
-                            }
-                        }
+                    val uidRx = TrafficStats.getUidRxBytes(uid)
+                    val uidTx = TrafficStats.getUidTxBytes(uid)
+                    val totalIn = if (uidRx >= baseRx && uidRx != TrafficStats.UNSUPPORTED.toLong()) {
+                        uidRx - baseRx
+                    } else {
+                        lastBytesIn
                     }
+                    val totalOut = if (uidTx >= baseTx && uidTx != TrafficStats.UNSUPPORTED.toLong()) {
+                        uidTx - baseTx
+                    } else {
+                        lastBytesOut
+                    }
+
                     val now = System.currentTimeMillis()
                     val elapsedSec = ((now - lastStatsTimeMs) / 1000.0).coerceAtLeast(0.5)
                     val speedIn = ((totalIn - lastBytesIn).coerceAtLeast(0L) / elapsedSec).toLong()
