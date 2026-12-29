@@ -26,11 +26,20 @@ android {
         applicationId = "com.novavpn.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 12
-        versionName = "2.0.0"
+        versionCode = 14
+        versionName = "2.2.0"
 
         buildConfigField("String", "SERVERS_URL", "\"$serversUrl\"")
         buildConfigField("String", "CONFIG_URL", "\"$configUrl\"")
+    }
+
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a")
+            isUniversalApk = false
+        }
     }
 
     signingConfigs {

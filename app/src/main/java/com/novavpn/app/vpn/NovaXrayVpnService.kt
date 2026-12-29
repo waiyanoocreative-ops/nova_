@@ -291,7 +291,8 @@ class NovaXrayVpnService : VpnService() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_nav_home)
+            .setSmallIcon(R.drawable.ic_nova_stat)
+            .setColor(0xFFD8FA00.toInt())
             .setContentTitle("NovaVPN")
             .setContentText(text)
             .setOngoing(true)
@@ -323,7 +324,8 @@ class NovaXrayVpnService : VpnService() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val alert = NotificationCompat.Builder(this, ALERT_CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_nav_home)
+            .setSmallIcon(R.drawable.ic_nova_stat)
+            .setColor(0xFFD8FA00.toInt())
             .setContentTitle("NovaVPN Protected")
             .setContentText("Connected to $serverName · Your traffic is encrypted")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
