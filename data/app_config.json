@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-29T17:23:10.421909Z",
+  "updatedAt": "2026-12-29T17:23:57.165641Z",
   "minVersionCode": 1,
   "latestVersionName": "2.4.1",
   "updateApkUrl": "",
   "maintenanceMode": false,
   "maintenanceMessage": "",
   "announcement": {
-    "enabled": true,
+    "enabled": false,
     "title": "Run",
     "message": "Message",
     "url": ""
