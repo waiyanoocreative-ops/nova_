@@ -7,6 +7,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.novavpn.admin.databinding.ActivityAdminBinding
 import kotlinx.coroutines.launch
+import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
 
@@ -15,6 +16,7 @@ class AdminActivity : AppCompatActivity() {
     private lateinit var binding: ActivityAdminBinding
     private val client = GitHubConfigClient()
     private var currentConfigSha: String? = null
+    private var loadedJson: JSONObject? = null
 
     private val prefs by lazy {
         getSharedPreferences("novavpn_admin_prefs", Context.MODE_PRIVATE)
@@ -94,10 +96,11 @@ class AdminActivity : AppCompatActivity() {
             setBusy(false)
             result.onSuccess { res ->
                 currentConfigSha = res.sha
+                loadedJson = res.json
                 populateForm(res.json)
-                setStatus("Loaded data/app_config.json successfully.", R.color.admin_success)
+                setStatus("Settings loaded successfully.", R.color.admin_success)
             }.onFailure { err ->
-                setStatus(err.message ?: "Failed to load config.", R.color.admin_error)
+                setStatus(err.message ?: "Failed to load settings.", R.color.admin_error)
             }
         }
     }
@@ -105,17 +108,21 @@ class AdminActivity : AppCompatActivity() {
     private fun saveConfig(target: GitHubTarget) {
         setBusy(true)
         setStatus(getString(R.string.status_saving), R.color.admin_primary)
-        val configJson = buildConfigJson()
         lifecycleScope.launch {
-            // Ensure we have latest SHA before writing
-            val shaToUse = currentConfigSha ?: client.loadConfig(target).getOrNull()?.sha
-            val result = client.saveConfig(target, shaToUse, configJson)
+            val latest = if (currentConfigSha == null) client.loadConfig(target).getOrNull() else null
+            if (latest != null) {
+                currentConfigSha = latest.sha
+                loadedJson = latest.json
+            }
+            val configJson = buildConfigJson()
+            val result = client.saveConfig(target, currentConfigSha, configJson)
             setBusy(false)
             result.onSuccess { newSha ->
                 if (newSha.isNotBlank()) currentConfigSha = newSha
-                setStatus("Saved & pushed data/app_config.json to GitHub.", R.color.admin_success)
+                loadedJson = configJson
+                setStatus("Saved & published successfully.", R.color.admin_success)
             }.onFailure { err ->
-                setStatus(err.message ?: "Failed to save config.", R.color.admin_error)
+                setStatus(err.message ?: "Failed to save settings.", R.color.admin_error)
             }
         }
     }
@@ -127,16 +134,14 @@ class AdminActivity : AppCompatActivity() {
             val result = client.triggerServerRefresh(target)
             setBusy(false)
             result.onSuccess {
-                setStatus("Server refresh started on GitHub Actions (~1 min).", R.color.admin_success)
+                setStatus("Server refresh started (~1 min).", R.color.admin_success)
             }.onFailure { err ->
-                setStatus(err.message ?: "Failed to trigger refresh.", R.color.admin_error)
+                setStatus(err.message ?: "Failed to refresh servers.", R.color.admin_error)
             }
         }
     }
 
     private fun populateForm(json: JSONObject) {
-        binding.etMinVersion.setText(json.optInt("minVersionCode", 1).toString())
-        binding.etLatestVersion.setText(json.optString("latestVersionName", "1.0.0"))
         binding.switchMaintenance.isChecked = json.optBoolean("maintenanceMode", false)
         binding.etMaintenanceMsg.setText(json.optString("maintenanceMessage", ""))
 
@@ -149,27 +154,24 @@ class AdminActivity : AppCompatActivity() {
         binding.switchAdsEnabled.isChecked = ads?.optBoolean("enabled", false) ?: false
         binding.switchAdsBanner.isChecked = ads?.optBoolean("bannerEnabled", false) ?: false
         binding.switchAdsInterstitial.isChecked = ads?.optBoolean("interstitialEnabled", false) ?: false
-        binding.switchAdsRewarded.isChecked = ads?.optBoolean("rewardedEnabled", false) ?: false
-        binding.etAdProvider.setText(ads?.optString("provider", "none") ?: "none")
+        val appId = ads?.optString("appId", "").orEmpty().ifBlank { DEFAULT_STARTIO_APP_ID }
+        binding.etAdAppId.setText(appId)
         binding.etAdCooldown.setText((ads?.optInt("interstitialCooldownSeconds", 180) ?: 180).toString())
-
-        val sc = json.optJSONObject("serverControl")
-        binding.switchPreferUdp.isChecked = sc?.optBoolean("preferUdp", true) ?: true
-        binding.etMaxServers.setText((sc?.optInt("maxServers", 30) ?: 30).toString())
-        binding.etPinnedIds.setText(GitHubConfigClient.jsonArrayToCsv(sc?.optJSONArray("pinnedIds")))
-        binding.etBlockedIds.setText(GitHubConfigClient.jsonArrayToCsv(sc?.optJSONArray("blockedIds")))
     }
 
     private fun buildConfigJson(): JSONObject {
-        val minVer = binding.etMinVersion.text?.toString()?.toIntOrNull()?.coerceAtLeast(1) ?: 1
-        val cooldown = binding.etAdCooldown.text?.toString()?.toIntOrNull()?.coerceAtLeast(0) ?: 180
-        val maxServers = binding.etMaxServers.text?.toString()?.toIntOrNull()?.coerceIn(1, 100) ?: 30
+        val base = loadedJson
+        val baseAnn = base?.optJSONObject("announcement")
+        val baseAds = base?.optJSONObject("ads")
+        val baseSc = base?.optJSONObject("serverControl")
+        val cooldown = binding.etAdCooldown.text?.toString()?.toIntOrNull()?.coerceAtLeast(30) ?: 180
+        val appId = binding.etAdAppId.text?.toString()?.trim().orEmpty().ifBlank { DEFAULT_STARTIO_APP_ID }
 
         return JSONObject().apply {
-            put("schemaVersion", 1)
+            put("schemaVersion", base?.optInt("schemaVersion", 1) ?: 1)
             put("updatedAt", Instant.now().toString())
-            put("minVersionCode", minVer)
-            put("latestVersionName", binding.etLatestVersion.text?.toString()?.trim().orEmpty().ifBlank { "1.0.0" })
+            put("minVersionCode", base?.optInt("minVersionCode", 1) ?: 1)
+            put("latestVersionName", base?.optString("latestVersionName", "2.3.0") ?: "2.3.0")
             put("maintenanceMode", binding.switchMaintenance.isChecked)
             put("maintenanceMessage", binding.etMaintenanceMsg.text?.toString()?.trim().orEmpty())
 
@@ -177,23 +179,24 @@ class AdminActivity : AppCompatActivity() {
                 put("enabled", binding.switchAnnouncement.isChecked)
                 put("title", binding.etAnnTitle.text?.toString()?.trim().orEmpty())
                 put("message", binding.etAnnMsg.text?.toString()?.trim().orEmpty())
-                put("url", "")
+                put("url", baseAnn?.optString("url", "") ?: "")
             })
 
             put("ads", JSONObject().apply {
                 put("enabled", binding.switchAdsEnabled.isChecked)
-                put("provider", binding.etAdProvider.text?.toString()?.trim().orEmpty().ifBlank { "none" })
+                put("provider", "startio")
+                put("appId", appId)
                 put("bannerEnabled", binding.switchAdsBanner.isChecked)
                 put("interstitialEnabled", binding.switchAdsInterstitial.isChecked)
-                put("rewardedEnabled", binding.switchAdsRewarded.isChecked)
+                put("rewardedEnabled", baseAds?.optBoolean("rewardedEnabled", false) ?: false)
                 put("interstitialCooldownSeconds", cooldown)
             })
 
             put("serverControl", JSONObject().apply {
-                put("pinnedIds", GitHubConfigClient.csvToJsonArray(binding.etPinnedIds.text?.toString().orEmpty()))
-                put("blockedIds", GitHubConfigClient.csvToJsonArray(binding.etBlockedIds.text?.toString().orEmpty()))
-                put("maxServers", maxServers)
-                put("preferUdp", binding.switchPreferUdp.isChecked)
+                put("pinnedIds", baseSc?.optJSONArray("pinnedIds") ?: JSONArray())
+                put("blockedIds", baseSc?.optJSONArray("blockedIds") ?: JSONArray())
+                put("maxServers", (baseSc?.optInt("maxServers", 30) ?: 30).coerceIn(1, 40))
+                put("preferUdp", baseSc?.optBoolean("preferUdp", true) ?: true)
             })
         }
     }
@@ -214,5 +217,6 @@ class AdminActivity : AppCompatActivity() {
         private const val DEFAULT_OWNER = "waiyanoocreative-ops"
         private const val DEFAULT_REPO = "nova_"
         private const val DEFAULT_BRANCH = "main"
+        private const val DEFAULT_STARTIO_APP_ID = "211996014"
     }
 }

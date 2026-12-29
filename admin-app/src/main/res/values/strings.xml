@@ -1,43 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">NovaVPN Admin</string>
-    <string name="subtitle">GitHub API Remote Control · $0 Free Backend</string>
+    <string name="subtitle">Simple Remote Control · Ads &amp; Notice</string>
     <string name="section_connection">GitHub Connection</string>
-    <string name="connected_repo_label">Repository: waiyanoocreative-ops/nova_ (main)</string>
-    <string name="hint_token">Fine-grained GitHub Token (PAT)</string>
-    <string name="remember_token">Remember token on this device only</string>
+    <string name="connected_repo_label">waiyanoocreative-ops/nova_ (main)</string>
+    <string name="hint_token">GitHub Token (PAT)</string>
+    <string name="remember_token">Remember token on this device</string>
     <string name="btn_clear_token">Clear</string>
     <string name="btn_load_config">Load Current Config</string>
-    <string name="btn_save_config">Save &amp; Push Config</string>
-    <string name="btn_refresh_servers">Trigger Server List Refresh</string>
+    <string name="btn_save_config">Save &amp; Publish</string>
+    <string name="btn_refresh_servers">Refresh Server List</string>
 
-    <string name="section_ads">Ads Control</string>
-    <string name="label_ads_enabled">Enable Ads Globally</string>
-    <string name="label_ads_banner">Banner Ads</string>
-    <string name="label_ads_interstitial">Interstitial Ads</string>
-    <string name="label_ads_rewarded">Rewarded Ads</string>
-    <string name="hint_ad_provider">Provider (e.g. none / admob)</string>
+    <string name="section_ads">Start.io Ads Control</string>
+    <string name="label_ads_enabled">Ads Enabled (Master ON/OFF)</string>
+    <string name="label_ads_banner">Banner Ad</string>
+    <string name="label_ads_interstitial">Connect Interstitial Ad</string>
+    <string name="hint_ad_app_id">Start.io App ID</string>
     <string name="hint_ad_cooldown">Interstitial cooldown (seconds)</string>
 
-    <string name="section_status">App Status &amp; Notice</string>
+    <string name="section_status">Maintenance &amp; Notice</string>
     <string name="label_maintenance">Maintenance Mode</string>
     <string name="hint_maintenance_msg">Maintenance message</string>
     <string name="label_announcement">Show Announcement Banner</string>
-    <string name="hint_ann_title">Announcement title</string>
-    <string name="hint_ann_msg">Announcement message</string>
-    <string name="hint_min_version">Minimum version code</string>
-    <string name="hint_latest_version">Latest version name</string>
+    <string name="hint_ann_title">Notice title</string>
+    <string name="hint_ann_msg">Notice message</string>
 
-    <string name="section_servers">Server Control</string>
-    <string name="label_prefer_udp">Prefer UDP Servers</string>
-    <string name="hint_max_servers">Max servers (1–100)</string>
-    <string name="hint_pinned_ids">Pinned IDs / IPs (comma-separated)</string>
-    <string name="hint_blocked_ids">Blocked IDs / IPs (comma-separated)</string>
-
-    <string name="status_ready">Ready. Enter your GitHub Token to manage NovaVPN.</string>
+    <string name="status_ready">Enter your GitHub Token to control NovaVPN.</string>
     <string name="error_missing_repo">Please enter your GitHub Token.</string>
-    <string name="status_loading">Loading data/app_config.json…</string>
-    <string name="status_saving">Saving data/app_config.json to GitHub…</string>
-    <string name="status_triggering">Triggering update-servers.yml workflow…</string>
+    <string name="status_loading">Loading current settings…</string>
+    <string name="status_saving">Saving settings…</string>
+    <string name="status_triggering">Refreshing server list…</string>
     <string name="token_cleared">Saved token cleared from device.</string>
 </resources>
