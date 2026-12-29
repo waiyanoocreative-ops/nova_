@@ -34,6 +34,7 @@ import com.novavpn.app.data.CountryFlags
 import com.novavpn.app.data.ServerQuality
 import com.novavpn.app.data.VpnServer
 import com.novavpn.app.databinding.FragmentHomeBinding
+import com.novavpn.app.update.InAppUpdater
 import com.novavpn.app.vpn.VpnState
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -185,8 +186,12 @@ class HomeFragment : Fragment() {
             binding.tvAnnouncementMessage.text = ann.message
         }
 
-        // In-app Update Available popup (Admin Panel controlled)
-        maybeShowUpdateDialog(state.appConfig.minVersionCode, state.appConfig.latestVersionName)
+        // In-app Update Available popup (downloads APK inside app — no browser or GitHub UI)
+        maybeShowUpdateDialog(
+            minVersionCode = state.appConfig.minVersionCode,
+            latestVersionName = state.appConfig.latestVersionName,
+            updateApkUrl = state.appConfig.updateApkUrl
+        )
 
         // Banner ad placeholder slot (Admin controlled)
         if (viewModel.adManager.isBannerEnabled()) {
@@ -360,26 +365,30 @@ class HomeFragment : Fragment() {
         }
     }
 
-    private fun maybeShowUpdateDialog(minVersionCode: Int, latestVersionName: String) {
+    private fun maybeShowUpdateDialog(
+        minVersionCode: Int,
+        latestVersionName: String,
+        updateApkUrl: String
+    ) {
         if (updateDialogShown || !isAdded) return
         val needsForceUpdate = BuildConfig.VERSION_CODE < minVersionCode
         val hasOptionalUpdate = isNewerVersion(latestVersionName, BuildConfig.VERSION_NAME)
         if (!needsForceUpdate && !hasOptionalUpdate) return
+        if (updateApkUrl.isBlank()) return
         updateDialogShown = true
-        val ctx = requireContext()
-        MaterialAlertDialogBuilder(ctx)
+        val act = requireActivity()
+        val versionLabel = latestVersionName.ifBlank { "latest" }
+        MaterialAlertDialogBuilder(act)
             .setTitle(R.string.update_title)
-            .setMessage(getString(R.string.update_message, latestVersionName.ifBlank { "latest" }))
+            .setMessage(getString(R.string.update_message, versionLabel))
             .setCancelable(!needsForceUpdate)
             .setPositiveButton(R.string.update_now) { _, _ ->
-                runCatching {
-                    startActivity(
-                        Intent(
-                            Intent.ACTION_VIEW,
-                            Uri.parse("https://github.com/waiyanoocreative-ops/nova_/releases/latest")
-                        )
-                    )
-                }
+                InAppUpdater.downloadAndInstall(
+                    activity = act,
+                    scope = act.lifecycleScope,
+                    apkUrl = updateApkUrl,
+                    versionLabel = versionLabel
+                )
             }
             .apply {
                 if (!needsForceUpdate) {

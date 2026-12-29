@@ -172,6 +172,7 @@ class ServerRepository(private val context: Context) {
                 schemaVersion = root.optInt("schemaVersion", 1),
                 minVersionCode = root.optInt("minVersionCode", 1),
                 latestVersionName = root.optString("latestVersionName", BuildConfig.VERSION_NAME),
+                updateApkUrl = root.optString("updateApkUrl", ""),
                 maintenanceMode = root.optBoolean("maintenanceMode", false),
                 maintenanceMessage = root.optString("maintenanceMessage", ""),
                 announcement = AnnouncementConfig(
