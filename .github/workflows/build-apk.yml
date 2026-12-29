@@ -35,14 +35,14 @@ jobs:
           curl -fsSL -o app/libs/libv2ray.aar "https://github.com/2dust/AndroidLibXrayLite/releases/download/v26.12.22/libv2ray.aar"
           ls -lh app/libs/libv2ray.aar
 
-      - name: Download modern OFL fonts (Plus Jakarta Sans & JetBrains Mono)
+      - name: Download modern OFL fonts (Plus Jakarta Sans & Doto Dot-Matrix)
         run: |
           mkdir -p app/src/main/res/font
           curl -fsSL -o app/src/main/res/font/plus_jakarta_regular.ttf "https://raw.githubusercontent.com/tokotype/PlusJakartaSans/master/fonts/ttf/PlusJakartaSans-Regular.ttf"
           curl -fsSL -o app/src/main/res/font/plus_jakarta_medium.ttf "https://raw.githubusercontent.com/tokotype/PlusJakartaSans/master/fonts/ttf/PlusJakartaSans-Medium.ttf"
           curl -fsSL -o app/src/main/res/font/plus_jakarta_semibold.ttf "https://raw.githubusercontent.com/tokotype/PlusJakartaSans/master/fonts/ttf/PlusJakartaSans-SemiBold.ttf"
           curl -fsSL -o app/src/main/res/font/plus_jakarta_bold.ttf "https://raw.githubusercontent.com/tokotype/PlusJakartaSans/master/fonts/ttf/PlusJakartaSans-Bold.ttf"
-          curl -fsSL -o app/src/main/res/font/jetbrains_mono_bold.ttf "https://raw.githubusercontent.com/JetBrains/JetBrainsMono/master/fonts/ttf/JetBrainsMono-Bold.ttf"
+          curl -fsSL -o app/src/main/res/font/doto.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/doto/Doto%5BROND%2Cwght%5D.ttf"
           ls -lh app/src/main/res/font/
 
       - name: Setup Java 17

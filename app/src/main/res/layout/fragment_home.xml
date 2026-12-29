@@ -232,12 +232,12 @@
                 android:id="@+id/tvStatDuration"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/jetbrains_mono_bold"
+                android:fontFamily="@font/doto"
+                android:fontVariationSettings="'ROND' 100, 'wght' 800"
                 android:letterSpacing="0.04"
                 android:text="00:00:00"
                 android:textColor="@color/nova_text_primary"
-                android:textSize="30sp"
-                android:textStyle="bold" />
+                android:textSize="34sp" />
         </LinearLayout>
 
         <!-- Subtle Live Download / Upload Pill -->
@@ -270,22 +270,22 @@
                 android:id="@+id/tvDownloadSpeed"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/jetbrains_mono_bold"
+                android:fontFamily="@font/doto"
+                android:fontVariationSettings="'ROND' 100, 'wght' 700"
                 android:text="↓ 0 B/s"
                 android:textColor="@color/nova_connected"
-                android:textSize="11sp"
-                android:textStyle="bold" />
+                android:textSize="13sp" />
 
             <TextView
                 android:id="@+id/tvUploadSpeed"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
-                android:fontFamily="@font/jetbrains_mono_bold"
+                android:fontFamily="@font/doto"
+                android:fontVariationSettings="'ROND' 100, 'wght' 700"
                 android:text="↑ 0 B/s"
                 android:textColor="@color/nova_primary"
-                android:textSize="11sp"
-                android:textStyle="bold" />
+                android:textSize="13sp" />
         </LinearLayout>
 
         <!-- Horizontal Country Location Carousel -->
