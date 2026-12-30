@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NovaVPN — Fast. Private. Unlimited.</title>
+  <meta name="description" content="Download NovaVPN for Android. Fast, lightweight, encrypted VPN with 18+ global locations and one-tap connect." />
+  <meta name="theme-color" content="#141519" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Doto:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #141519;
+      --surface: #1e2026;
+      --outline: #323540;
+      --lime: #d8fa00;
+      --lime-dark: #b4d100;
+      --text: #ffffff;
+      --muted: #8e929e;
+      --green: #22c55e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background:
+        radial-gradient(circle at 50% 10%, rgba(216, 250, 0, 0.14), transparent 42%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 28px 20px 48px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 44px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 800;
+      font-size: 20px;
+      letter-spacing: -0.02em;
+    }
+    .nav-link {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .nav-link:hover { color: var(--lime); }
+    .hero {
+      text-align: center;
+      padding: 12px 0 36px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--outline);
+      color: var(--lime);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 22px;
+    }
+    .badge .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+    h1 {
+      font-size: clamp(36px, 9vw, 56px);
+      line-height: 1.04;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin-bottom: 16px;
+    }
+    h1 span { color: var(--lime); }
+    .subtitle {
+      color: var(--muted);
+      font-size: 16px;
+      max-width: 480px;
+      margin: 0 auto 28px;
+    }
+    .stats-row {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      margin-bottom: 32px;
+      flex-wrap: wrap;
+    }
+    .stat {
+      text-align: center;
+    }
+    .stat-num {
+      font-family: "Doto", monospace;
+      font-weight: 800;
+      font-size: 26px;
+      color: var(--text);
+      line-height: 1.1;
+    }
+    .stat-lbl {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-top: 2px;
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: var(--lime);
+      color: #141519;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 16px;
+      padding: 16px 32px;
+      border-radius: 999px;
+      width: 100%;
+      max-width: 340px;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .btn-primary:hover {
+      background: #e3ff2b;
+      transform: translateY(-1px);
+    }
+    .alt-download {
+      margin-top: 14px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .alt-download a {
+      color: #c8ccd6;
+      text-decoration: underline;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin: 28px 0;
+    }
+    @media (max-width: 500px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--outline);
+      border-radius: 20px;
+      padding: 18px;
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+    .card-desc {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .steps {
+      background: var(--surface);
+      border: 1px solid var(--outline);
+      border-radius: 22px;
+      padding: 20px;
+      margin-top: 12px;
+    }
+    .steps h2 {
+      font-size: 16px;
+      margin-bottom: 14px;
+    }
+    .step {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      margin-bottom: 12px;
+      font-size: 13.5px;
+      color: #d6d9e2;
+    }
+    .step:last-child { margin-bottom: 0; }
+    .step-num {
+      flex-shrink: 0;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(216, 250, 0, 0.14);
+      color: var(--lime);
+      font-weight: 800;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(50, 53, 64, 0.7);
+    }
+    footer a {
+      color: var(--lime);
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="brand" href="/">
+        <svg width="34" height="34" viewBox="0 0 108 108" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect width="108" height="108" rx="26" fill="#1E2026" />
+          <circle cx="54" cy="54" r="36" stroke="#D8FA00" stroke-width="5.5" />
+          <path d="M54 30L61 48L79 54L61 60L54 78L47 60L29 54L47 48Z" fill="#D8FA00" />
+        </svg>
+        NovaVPN
+      </a>
+      <a class="nav-link" href="/privacy.html">Privacy Policy</a>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="badge"><span class="dot"></span> v2.5.3 · Android 8.0+</div>
+        <h1>Fast. Private.<br /><span>Unlimited.</span></h1>
+        <p class="subtitle">
+          A lightweight, modern VPN for Android with encrypted routing, auto-refreshed global servers, and one-tap protection. No sign-up required.
+        </p>
+
+        <div class="stats-row">
+          <div class="stat">
+            <div class="stat-num">18+</div>
+            <div class="stat-lbl">Countries</div>
+          </div>
+          <div class="stat">
+            <div class="stat-num">44MB</div>
+            <div class="stat-lbl">App Size</div>
+          </div>
+          <div class="stat">
+            <div class="stat-num">0</div>
+            <div class="stat-lbl">Accounts</div>
+          </div>
+        </div>
+
+        <a class="btn-primary" href="https://github.com/waiyanoocreative-ops/nova_/releases/download/v2.5.3/NovaVPN-v2.5.3-arm64-release.apk">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v12" />
+            <path d="m7 10 5 5 5-5" />
+            <path d="M5 21h14" />
+          </svg>
+          Download APK (44 MB)
+        </a>
+
+        <div class="alt-download">
+          Older 32-bit phone?
+          <a href="https://github.com/waiyanoocreative-ops/nova_/releases/download/v2.5.3/NovaVPN-v2.5.3-armv7-release.apk">Download armv7 (43 MB)</a>
+        </div>
+      </section>
+
+      <section class="grid">
+        <div class="card">
+          <div class="card-title">Encrypted Tunnel</div>
+          <div class="card-desc">Modern encrypted protocols built for reliable connections even on restrictive networks.</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Auto Fastest</div>
+          <div class="card-desc">Live quality sorting across 18+ countries with one-tap switching and automatic failover.</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Built-in In-App Updates</div>
+          <div class="card-desc">Receive new versions right inside NovaVPN with one tap — no hunting for links.</div>
+        </div>
+        <div class="card">
+          <div class="card-title">No Login, Unlimited</div>
+          <div class="card-desc">Open the app and tap Connect. No email, no password, and no bandwidth caps in the app.</div>
+        </div>
+      </section>
+
+      <section class="steps">
+        <h2>How to Install (Android)</h2>
+        <div class="step">
+          <div class="step-num">1</div>
+          <div>Tap <strong>Download APK (44 MB)</strong> above to save the installer to your phone.</div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div>Open the downloaded APK file. If prompted, allow <em>Install unknown apps</em> for your browser.</div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div>Launch <strong>NovaVPN</strong>, tap the power button, approve Android’s VPN permission, and stay protected.</div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>&copy; 2026 NovaVPN · <a href="/privacy.html">Privacy Policy</a></p>
+      <p style="margin-top:6px;">Need an updated link? Check back here anytime for the latest signed release.</p>
+    </footer>
+  </div>
+</body>
+</html>
