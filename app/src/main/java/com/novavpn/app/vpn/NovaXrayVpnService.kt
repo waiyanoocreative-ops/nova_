@@ -85,13 +85,14 @@ class NovaXrayVpnService : VpnService() {
         return START_NOT_STICKY
     }
 
-    private fun startTunnel(
+    private suspend fun startTunnel(
         configJson: String,
         serverName: String,
         dns1: String,
         dns2: String,
         bypassApps: List<String>
     ) {
+        val startAttemptMs = System.currentTimeMillis()
         cleanupCoreOnly()
         emitState(VpnState.CONNECTING, "Connecting to $serverName…")
 
@@ -132,6 +133,15 @@ class NovaXrayVpnService : VpnService() {
 
             if (!controller.isRunning) {
                 throw IllegalStateException("Xray core failed to start.")
+            }
+
+            // Hold Connecting radar animation briefly so transition feels smooth and intentional
+            val elapsedMs = System.currentTimeMillis() - startAttemptMs
+            if (elapsedMs < MIN_CONNECTING_MS) {
+                delay(MIN_CONNECTING_MS - elapsedMs)
+                if (!controller.isRunning) {
+                    throw IllegalStateException("Xray core stopped while connecting.")
+                }
             }
 
             lastBytesIn = 0L
@@ -358,6 +368,7 @@ class NovaXrayVpnService : VpnService() {
         private const val ALERT_CHANNEL_ID = "novavpn_alerts"
         private const val NOTIF_ID = 2001
         private const val NOTIF_ALERT_ID = 2002
+        private const val MIN_CONNECTING_MS = 1800L
 
         const val ACTION_START = "com.novavpn.app.XRAY_START"
         const val ACTION_STOP = "com.novavpn.app.XRAY_STOP"

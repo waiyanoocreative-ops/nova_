@@ -86,8 +86,13 @@ class RadarPulseView @JvmOverloads constructor(
         mode = newMode
         lastAccent = 0
         rebuildShaders(width, height)
-        if (isAttachedToWindow && !animator.isRunning) {
-            animator.start()
+        if (newMode == Mode.CONNECTING) {
+            if (isAttachedToWindow && !animator.isRunning) {
+                animator.start()
+            }
+        } else {
+            // Stop radar animation completely once Connected / Idle / Error (calm, crisp, saves battery)
+            animator.cancel()
         }
         invalidate()
     }
@@ -181,37 +186,40 @@ class RadarPulseView @JvmOverloads constructor(
             canvas.drawLine(cx + r1 * cos, cy + r1 * sin, cx + r2 * cos, cy + r2 * sin, tickPaint)
         }
 
-        // Rotating radar sweep cone when Connecting or Connected
-        if (mode == Mode.CONNECTED || mode == Mode.CONNECTING) {
+        // Rotating radar sweep cone & expanding waves ONLY while Connecting
+        if (mode == Mode.CONNECTING) {
             sweepShader?.let { shader ->
                 matrix.setRotate(sweepAngle, cx, cy)
                 shader.setLocalMatrix(matrix)
                 canvas.drawCircle(cx, cy, maxR, sweepPaint)
             }
 
-            // 3 staggered expanding sonar rings
-            val waveCount = if (mode == Mode.CONNECTED) 3 else 2
+            // 2 staggered expanding sonar rings while connecting
+            val waveCount = 2
             for (i in 0 until waveCount) {
                 val p = (phase + i.toFloat() / waveCount) % 1f
                 val r = innerR + (maxR - innerR) * p
-                val alpha = ((1f - p) * (1f - p) * if (mode == Mode.CONNECTED) 190f else 150f).toInt().coerceIn(0, 255)
+                val alpha = ((1f - p) * (1f - p) * 165f).toInt().coerceIn(0, 255)
                 pulsePaint.color = (alpha shl 24) or rgb
                 pulsePaint.strokeWidth = dp(2.2f - 1.2f * p)
                 canvas.drawCircle(cx, cy, r, pulsePaint)
             }
+        } else if (mode == Mode.CONNECTED) {
+            // Calm static electric-lime halo ring once connected (radar stopped)
+            pulsePaint.color = (0x55 shl 24) or rgb
+            pulsePaint.strokeWidth = dp(2f)
+            canvas.drawCircle(cx, cy, innerR + dp(4f), pulsePaint)
         } else {
-            // Calm breathing ring when idle
-            val breathe = 0.5f + 0.5f * kotlin.math.sin(phase * 2.0 * Math.PI).toFloat()
-            val alpha = (26 + breathe * 44).toInt()
-            pulsePaint.color = (alpha shl 24) or rgb
-            pulsePaint.strokeWidth = dp(1.5f)
-            canvas.drawCircle(cx, cy, innerR + dp(6f) * breathe, pulsePaint)
+            // Subtle static ring when idle/error
+            pulsePaint.color = (0x26 shl 24) or rgb
+            pulsePaint.strokeWidth = dp(1.4f)
+            canvas.drawCircle(cx, cy, innerR + dp(2f), pulsePaint)
         }
     }
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        if (!animator.isRunning) animator.start()
+        if (mode == Mode.CONNECTING && !animator.isRunning) animator.start()
     }
 
     override fun onDetachedFromWindow() {

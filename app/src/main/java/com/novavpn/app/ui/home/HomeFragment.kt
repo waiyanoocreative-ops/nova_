@@ -2,6 +2,7 @@ package com.novavpn.app.ui.home
 
 import android.Manifest
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
@@ -10,6 +11,9 @@ import android.net.Uri
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -49,6 +53,7 @@ class HomeFragment : Fragment() {
     private lateinit var locationAdapter: HomeLocationAdapter
     private var timerJob: Job? = null
     private var updateDialogShown = false
+    private var lastRenderedVpnState: VpnState? = null
 
     private val vpnPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -347,6 +352,46 @@ class HomeFragment : Fragment() {
         locationAdapter.submitItems(carouselItems)
 
         updateTimer(status.state == VpnState.CONNECTED, status.connectedAtEpochMs)
+
+        // One crisp vibrate + subtle shake/pop feedback when transitioning INTO Connected
+        if (lastRenderedVpnState != null &&
+            lastRenderedVpnState != VpnState.CONNECTED &&
+            status.state == VpnState.CONNECTED
+        ) {
+            triggerConnectedFeedback()
+        }
+        lastRenderedVpnState = status.state
+    }
+
+    private fun triggerConnectedFeedback() {
+        // Tactile one-shot vibration
+        runCatching {
+            val ctx = context ?: return@runCatching
+            val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                (ctx.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
+            } else {
+                @Suppress("DEPRECATION")
+                ctx.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+            }
+            if (vibrator?.hasVibrator() == true) {
+                vibrator.vibrate(VibrationEffect.createOneShot(70L, VibrationEffect.DEFAULT_AMPLITUDE))
+            }
+        }
+
+        // Crisp micro-shake + gentle scale pop on the connect button
+        val target = binding.connectButtonContainer
+        target.animate().cancel()
+        target.translationX = 0f
+        val d = resources.displayMetrics.density
+        val shake = android.animation.ObjectAnimator.ofFloat(
+            target,
+            View.TRANSLATION_X,
+            0f, -10f * d, 10f * d, -7f * d, 7f * d, -3f * d, 0f
+        ).apply { duration = 360L }
+        shake.start()
+        target.scaleX = 0.96f
+        target.scaleY = 0.96f
+        target.animate().scaleX(1f).scaleY(1f).setDuration(260L).start()
     }
 
     private fun updateTimer(isConnected: Boolean, connectedAtMs: Long?) {
