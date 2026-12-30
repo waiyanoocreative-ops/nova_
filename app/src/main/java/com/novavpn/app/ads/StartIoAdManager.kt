@@ -16,10 +16,13 @@ import com.startapp.sdk.adsbase.adlisteners.AdDisplayListener
 /**
  * Modular Start.io implementation behind [AdManager].
  *
- * - First-time installs get an ad-free FIRST connection (no banner/interstitial until `has_connected_once` is set).
- * - Remote control via `data/app_config.json` (master switch, appId, banner, interstitial, cooldown).
- * - Supports Start.io Rewarded Video Ads (`AdMode.REWARDED_VIDEO`) when invoked.
- * - Debug builds automatically enable Start.io Test Ads so testing never risks invalid clicks.
+ * Winning UX + Revenue flow:
+ * - New users (first connect ever): 100% ad-free (no banner, no interstitial, no rewarded).
+ * - Returning users — Connect tap: Rewarded Video (`AdMode.REWARDED_VIDEO`), falls back to Interstitial if not loaded.
+ * - Returning users — Location switch: Quick Interstitial ad (respects remote cooldownSeconds).
+ * - Home bottom: Steady Start.io Banner ad.
+ *
+ * Debug builds automatically enable Start.io Test Ads so testing never risks invalid clicks.
  */
 class StartIoAdManager(private val appContext: Context) : AdManager {
 
@@ -31,7 +34,8 @@ class StartIoAdManager(private val appContext: Context) : AdManager {
     private var initializedAppId: String? = null
     private var lastInterstitialShownMs: Long = 0L
     private var bannerAttached = false
-    private var preloadedAd: StartAppAd? = null
+    private var preloadedInterstitial: StartAppAd? = null
+    private var preloadedRewarded: StartAppAd? = null
 
     private fun hasConnectedOnce(): Boolean = prefs.getBoolean(KEY_CONNECTED_ONCE, false)
 
@@ -39,6 +43,7 @@ class StartIoAdManager(private val appContext: Context) : AdManager {
         if (!hasConnectedOnce()) {
             prefs.edit().putBoolean(KEY_CONNECTED_ONCE, true).apply()
             preloadInterstitial()
+            preloadRewarded()
         }
     }
 
@@ -66,6 +71,7 @@ class StartIoAdManager(private val appContext: Context) : AdManager {
         }
         if (hasConnectedOnce()) {
             preloadInterstitial()
+            preloadRewarded()
         }
     }
 
@@ -76,15 +82,27 @@ class StartIoAdManager(private val appContext: Context) : AdManager {
         runCatching {
             val ad = StartAppAd(appContext)
             ad.loadAd()
-            preloadedAd = ad
+            preloadedInterstitial = ad
+        }
+    }
+
+    private fun preloadRewarded() {
+        if (!isStartIoActive() || !config.rewardedEnabled || !hasConnectedOnce() || resolveAppId().isEmpty()) {
+            return
+        }
+        runCatching {
+            val ad = StartAppAd(appContext)
+            ad.loadAd(StartAppAd.AdMode.REWARDED_VIDEO)
+            preloadedRewarded = ad
         }
     }
 
     override fun updateConfig(config: AdConfig) {
         this.config = config
         ensureInitialized()
-        if (isStartIoActive() && config.interstitialEnabled && hasConnectedOnce() && preloadedAd == null) {
-            preloadInterstitial()
+        if (isStartIoActive() && hasConnectedOnce()) {
+            if (config.interstitialEnabled && preloadedInterstitial == null) preloadInterstitial()
+            if (config.rewardedEnabled && preloadedRewarded == null) preloadRewarded()
         }
     }
 
@@ -115,6 +133,55 @@ class StartIoAdManager(private val appContext: Context) : AdManager {
         }
     }
 
+    override fun showConnectRewardedOrInterstitial(activity: Activity, onContinue: () -> Unit) {
+        // Keep the very first VPN connection completely ad-free for new users
+        if (!isStartIoActive() || !hasConnectedOnce() || resolveAppId().isEmpty()) {
+            onContinue()
+            return
+        }
+        ensureInitialized()
+
+        if (config.rewardedEnabled) {
+            var continued = false
+            val proceedOnce = {
+                if (!continued) {
+                    continued = true
+                    onContinue()
+                }
+            }
+            val shown = runCatching {
+                val rewarded = preloadedRewarded ?: StartAppAd(activity)
+                preloadedRewarded = null
+                rewarded.setVideoListener {
+                    // Reward earned — proceed smoothly to connect once closed
+                }
+                rewarded.showAd(object : AdDisplayListener {
+                    override fun adHidden(p0: Ad?) {
+                        preloadRewarded()
+                        proceedOnce()
+                    }
+                    override fun adDisplayed(p0: Ad?) {
+                        lastInterstitialShownMs = System.currentTimeMillis()
+                    }
+                    override fun adClicked(p0: Ad?) = Unit
+                    override fun adNotDisplayed(p0: Ad?) {
+                        preloadRewarded()
+                        // Graceful fallback to Interstitial if Rewarded Video had no fill
+                        showConnectInterstitialIfReady(activity, proceedOnce)
+                    }
+                })
+            }.getOrDefault(false)
+
+            if (!shown) {
+                preloadRewarded()
+                showConnectInterstitialIfReady(activity, proceedOnce)
+            }
+            return
+        }
+
+        showConnectInterstitialIfReady(activity, onContinue)
+    }
+
     override fun showConnectInterstitialIfReady(activity: Activity, onContinue: () -> Unit) {
         // Keep the very first VPN connection completely ad-free for new users
         if (!isStartIoActive() || !config.interstitialEnabled || !hasConnectedOnce() || resolveAppId().isEmpty()) {
@@ -136,8 +203,8 @@ class StartIoAdManager(private val appContext: Context) : AdManager {
             }
         }
         runCatching {
-            val ad = preloadedAd ?: StartAppAd(activity)
-            preloadedAd = null
+            val ad = preloadedInterstitial ?: StartAppAd(activity)
+            preloadedInterstitial = null
             val shown = ad.showAd(object : AdDisplayListener {
                 override fun adHidden(p0: Ad?) {
                     preloadInterstitial()
@@ -167,13 +234,14 @@ class StartIoAdManager(private val appContext: Context) : AdManager {
         onRewarded: () -> Unit,
         onDismissed: () -> Unit
     ) {
-        if (!isStartIoActive() || resolveAppId().isEmpty()) {
+        if (!isStartIoActive() || !config.rewardedEnabled || resolveAppId().isEmpty()) {
             onDismissed()
             return
         }
         ensureInitialized()
         runCatching {
-            val rewarded = StartAppAd(activity)
+            val rewarded = preloadedRewarded ?: StartAppAd(activity)
+            preloadedRewarded = null
             var earned = false
             rewarded.setVideoListener {
                 earned = true
@@ -181,17 +249,22 @@ class StartIoAdManager(private val appContext: Context) : AdManager {
             }
             val shown = rewarded.showAd(object : AdDisplayListener {
                 override fun adHidden(p0: Ad?) {
+                    preloadRewarded()
                     if (!earned) onDismissed()
                 }
                 override fun adDisplayed(p0: Ad?) = Unit
                 override fun adClicked(p0: Ad?) = Unit
-                override fun adNotDisplayed(p0: Ad?) = onDismissed()
+                override fun adNotDisplayed(p0: Ad?) {
+                    preloadRewarded()
+                    onDismissed()
+                }
             })
             if (!shown) {
-                rewarded.loadAd(StartAppAd.AdMode.REWARDED_VIDEO)
+                preloadRewarded()
                 onDismissed()
             }
         }.onFailure {
+            preloadRewarded()
             onDismissed()
         }
     }

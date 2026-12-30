@@ -14,6 +14,7 @@ interface AdManager {
     fun isBannerEnabled(): Boolean
     fun attachBanner(container: ViewGroup)
     fun showConnectInterstitialIfReady(activity: Activity, onContinue: () -> Unit)
+    fun showConnectRewardedOrInterstitial(activity: Activity, onContinue: () -> Unit)
     fun showRewardedAd(activity: Activity, onRewarded: () -> Unit, onDismissed: () -> Unit)
 }
 
@@ -39,6 +40,10 @@ class NoOpAdManager : AdManager {
     }
 
     override fun showConnectInterstitialIfReady(activity: Activity, onContinue: () -> Unit) {
+        onContinue()
+    }
+
+    override fun showConnectRewardedOrInterstitial(activity: Activity, onContinue: () -> Unit) {
         onContinue()
     }
 

@@ -176,7 +176,7 @@ class HomeFragment : Fragment() {
 
     private fun proceedToConnect() {
         val act = activity ?: return
-        viewModel.adManager.showConnectInterstitialIfReady(act) {
+        viewModel.adManager.showConnectRewardedOrInterstitial(act) {
             viewModel.connectSelectedOrDisconnect()
         }
     }
