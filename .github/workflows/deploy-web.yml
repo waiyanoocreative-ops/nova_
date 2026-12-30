@@ -1,0 +1,30 @@
+name: Deploy NovaVPN Website (Firebase Hosting)
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'web/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Deploy web/public to Firebase Hosting (novavpn-app)
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          entryPoint: web
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_NOVAVPN_APP }}
+          channelId: live
+          projectId: novavpn-app
