@@ -368,7 +368,7 @@ class NovaXrayVpnService : VpnService() {
         private const val ALERT_CHANNEL_ID = "novavpn_alerts"
         private const val NOTIF_ID = 2001
         private const val NOTIF_ALERT_ID = 2002
-        private const val MIN_CONNECTING_MS = 1800L
+        private const val MIN_CONNECTING_MS = 5000L
 
         const val ACTION_START = "com.novavpn.app.XRAY_START"
         const val ACTION_STOP = "com.novavpn.app.XRAY_STOP"

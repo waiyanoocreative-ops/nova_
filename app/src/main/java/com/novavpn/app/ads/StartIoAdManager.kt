@@ -16,21 +16,31 @@ import com.startapp.sdk.adsbase.adlisteners.AdDisplayListener
 /**
  * Modular Start.io implementation behind [AdManager].
  *
- * Remote control via `data/app_config.json`:
- * - `ads.enabled` (Boolean): master on/off switch
- * - `ads.provider` (String): must be "startio" to activate
- * - `ads.appId` (String): owner's Start.io App ID
- * - `ads.bannerEnabled` / `ads.interstitialEnabled` / `ads.interstitialCooldownSeconds` (0 = every connect/switch)
- *
- * Debug builds automatically enable Start.io Test Ads so testing never risks invalid clicks.
+ * - First-time installs get an ad-free FIRST connection (no banner/interstitial until `has_connected_once` is set).
+ * - Remote control via `data/app_config.json` (master switch, appId, banner, interstitial, cooldown).
+ * - Supports Start.io Rewarded Video Ads (`AdMode.REWARDED_VIDEO`) when invoked.
+ * - Debug builds automatically enable Start.io Test Ads so testing never risks invalid clicks.
  */
 class StartIoAdManager(private val appContext: Context) : AdManager {
+
+    private val prefs by lazy {
+        appContext.getSharedPreferences("novavpn_ad_prefs", Context.MODE_PRIVATE)
+    }
 
     private var config: AdConfig = AdConfig()
     private var initializedAppId: String? = null
     private var lastInterstitialShownMs: Long = 0L
     private var bannerAttached = false
     private var preloadedAd: StartAppAd? = null
+
+    private fun hasConnectedOnce(): Boolean = prefs.getBoolean(KEY_CONNECTED_ONCE, false)
+
+    override fun markConnectedOnce() {
+        if (!hasConnectedOnce()) {
+            prefs.edit().putBoolean(KEY_CONNECTED_ONCE, true).apply()
+            preloadInterstitial()
+        }
+    }
 
     private fun isStartIoActive(): Boolean {
         return config.enabled && config.provider.equals("startio", ignoreCase = true)
@@ -54,11 +64,15 @@ class StartIoAdManager(private val appContext: Context) : AdManager {
             StartAppSDK.setTestAdsEnabled(BuildConfig.DEBUG)
             initializedAppId = appId
         }
-        preloadInterstitial()
+        if (hasConnectedOnce()) {
+            preloadInterstitial()
+        }
     }
 
     private fun preloadInterstitial() {
-        if (!isStartIoActive() || !config.interstitialEnabled || resolveAppId().isEmpty()) return
+        if (!isStartIoActive() || !config.interstitialEnabled || !hasConnectedOnce() || resolveAppId().isEmpty()) {
+            return
+        }
         runCatching {
             val ad = StartAppAd(appContext)
             ad.loadAd()
@@ -69,13 +83,13 @@ class StartIoAdManager(private val appContext: Context) : AdManager {
     override fun updateConfig(config: AdConfig) {
         this.config = config
         ensureInitialized()
-        if (isStartIoActive() && config.interstitialEnabled && preloadedAd == null) {
+        if (isStartIoActive() && config.interstitialEnabled && hasConnectedOnce() && preloadedAd == null) {
             preloadInterstitial()
         }
     }
 
     override fun isBannerEnabled(): Boolean {
-        return isStartIoActive() && config.bannerEnabled && resolveAppId().isNotEmpty()
+        return isStartIoActive() && config.bannerEnabled && hasConnectedOnce() && resolveAppId().isNotEmpty()
     }
 
     override fun attachBanner(container: ViewGroup) {
@@ -85,7 +99,6 @@ class StartIoAdManager(private val appContext: Context) : AdManager {
             return
         }
         ensureInitialized()
-        // Prevent recreating the banner on every 1-second VPN state emission
         if (bannerAttached && container.childCount > 0 && container.getChildAt(0) is Banner) {
             return
         }
@@ -103,7 +116,8 @@ class StartIoAdManager(private val appContext: Context) : AdManager {
     }
 
     override fun showConnectInterstitialIfReady(activity: Activity, onContinue: () -> Unit) {
-        if (!isStartIoActive() || !config.interstitialEnabled || resolveAppId().isEmpty()) {
+        // Keep the very first VPN connection completely ad-free for new users
+        if (!isStartIoActive() || !config.interstitialEnabled || !hasConnectedOnce() || resolveAppId().isEmpty()) {
             onContinue()
             return
         }
@@ -153,10 +167,37 @@ class StartIoAdManager(private val appContext: Context) : AdManager {
         onRewarded: () -> Unit,
         onDismissed: () -> Unit
     ) {
-        onDismissed()
+        if (!isStartIoActive() || resolveAppId().isEmpty()) {
+            onDismissed()
+            return
+        }
+        ensureInitialized()
+        runCatching {
+            val rewarded = StartAppAd(activity)
+            var earned = false
+            rewarded.setVideoListener {
+                earned = true
+                onRewarded()
+            }
+            val shown = rewarded.showAd(object : AdDisplayListener {
+                override fun adHidden(p0: Ad?) {
+                    if (!earned) onDismissed()
+                }
+                override fun adDisplayed(p0: Ad?) = Unit
+                override fun adClicked(p0: Ad?) = Unit
+                override fun adNotDisplayed(p0: Ad?) = onDismissed()
+            })
+            if (!shown) {
+                rewarded.loadAd(StartAppAd.AdMode.REWARDED_VIDEO)
+                onDismissed()
+            }
+        }.onFailure {
+            onDismissed()
+        }
     }
 
     companion object {
+        private const val KEY_CONNECTED_ONCE = "has_connected_once"
         // Official public Start.io demo App ID used strictly in debug test mode when no remote appId is configured
         private const val OFFICIAL_TEST_APP_ID = "205489527"
     }

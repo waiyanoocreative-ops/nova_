@@ -10,6 +10,7 @@ import com.novavpn.app.data.AdConfig
  */
 interface AdManager {
     fun updateConfig(config: AdConfig)
+    fun markConnectedOnce()
     fun isBannerEnabled(): Boolean
     fun attachBanner(container: ViewGroup)
     fun showConnectInterstitialIfReady(activity: Activity, onContinue: () -> Unit)
@@ -26,6 +27,8 @@ class NoOpAdManager : AdManager {
     override fun updateConfig(config: AdConfig) {
         currentConfig = config
     }
+
+    override fun markConnectedOnce() = Unit
 
     override fun isBannerEnabled(): Boolean {
         return currentConfig.enabled && currentConfig.bannerEnabled

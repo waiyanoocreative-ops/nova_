@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "updatedAt": "2026-12-29T17:00:00.000Z",
   "minVersionCode": 1,
-  "latestVersionName": "2.5.0",
-  "updateApkUrl": "https://github.com/waiyanoocreative-ops/nova_/releases/download/v2.5.0/NovaVPN-v2.5.0-arm64-release.apk",
+  "latestVersionName": "2.5.2",
+  "updateApkUrl": "https://github.com/waiyanoocreative-ops/nova_/releases/download/v2.5.2/NovaVPN-v2.5.2-arm64-release.apk",
   "maintenanceMode": false,
   "maintenanceMessage": "",
   "announcement": {
@@ -19,7 +19,7 @@
     "bannerEnabled": true,
     "interstitialEnabled": true,
     "rewardedEnabled": false,
-    "interstitialCooldownSeconds": 30
+    "interstitialCooldownSeconds": 0
   },
   "serverControl": {
     "pinnedIds": [],

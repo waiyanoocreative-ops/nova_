@@ -93,6 +93,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     VpnState.CONNECTED -> {
                         connectWatchdogJob?.cancel()
                         connectWatchdogJob = null
+                        adManager.markConnectedOnce()
                         status.activeServer?.let { connectedSrv ->
                             _uiState.update { it.copy(selectedServer = connectedSrv) }
                         }
