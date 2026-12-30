@@ -1,9 +1,10 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-30T12:56:45.714416Z",
+  "updatedAt": "2026-12-29T17:00:00.000Z",
   "minVersionCode": 1,
-  "latestVersionName": "2.5.3",
-  "updateApkUrl": "https:\/\/github.com\/waiyanoocreative-ops\/nova_\/releases\/download\/v2.5.3\/NovaVPN-v2.5.3-arm64-release.apk",
+  "latestVersionName": "2.5.4",
+  "updateApkUrl": "https://github.com/waiyanoocreative-ops/nova_/releases/download/v2.5.4/NovaVPN-v2.5.4-arm64-release.apk",
+  "websiteUrl": "",
   "maintenanceMode": false,
   "maintenanceMessage": "",
   "announcement": {

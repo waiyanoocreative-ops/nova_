@@ -100,6 +100,7 @@ data class AppConfig(
     val minVersionCode: Int = 1,
     val latestVersionName: String = "1.0.0",
     val updateApkUrl: String = "",
+    val websiteUrl: String = "",
     val maintenanceMode: Boolean = false,
     val maintenanceMessage: String = "",
     val announcement: AnnouncementConfig = AnnouncementConfig(),

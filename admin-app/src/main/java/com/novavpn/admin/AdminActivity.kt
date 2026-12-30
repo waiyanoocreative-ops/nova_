@@ -302,6 +302,7 @@ class AdminActivity : AppCompatActivity() {
                 "updateApkUrl",
                 overrideUpdateApkUrl ?: (base?.optString("updateApkUrl", "") ?: "")
             )
+            put("websiteUrl", base?.optString("websiteUrl", "") ?: "")
             put("maintenanceMode", binding.switchMaintenance.isChecked)
             put("maintenanceMessage", binding.etMaintenanceMsg.text?.toString()?.trim().orEmpty())
 

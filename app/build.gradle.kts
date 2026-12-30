@@ -26,8 +26,8 @@ android {
         applicationId = "com.novavpn.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 21
-        versionName = "2.5.3"
+        versionCode = 22
+        versionName = "2.5.4"
 
         buildConfigField("String", "SERVERS_URL", "\"$serversUrl\"")
         buildConfigField("String", "CONFIG_URL", "\"$configUrl\"")

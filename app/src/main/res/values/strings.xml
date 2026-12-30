@@ -23,6 +23,14 @@
     <string name="home_time_label">Time</string>
     <string name="home_location_label">Location</string>
     <string name="home_all_locations">All</string>
+    <string name="menu_more">More options</string>
+    <string name="menu_share">Share NovaVPN</string>
+    <string name="menu_privacy">Privacy Policy</string>
+    <string name="menu_about">About</string>
+    <string name="share_message_with_url">Try NovaVPN — fast, lightweight &amp; encrypted VPN for Android!\n%1$s</string>
+    <string name="share_message_default">Try NovaVPN — fast, lightweight &amp; encrypted VPN for Android!</string>
+    <string name="privacy_dialog_title">Privacy Policy</string>
+    <string name="privacy_dialog_body">NovaVPN does not require an account, email, or password.\n\n• VpnService: Used only to create an encrypted tunnel to your chosen location. NovaVPN does not inspect or log your browsing history.\n\n• Public Servers: Connections use verified free public relays. Please disconnect VPN for sensitive banking transactions.\n\n• Ads (Start.io): Banner, interstitial, and rewarded video ads keep NovaVPN free (your first connect is ad-free). Start.io may collect device advertising identifiers per its privacy policy.\n\n• Local Storage: Only your selected location, cached server list, and first-connect flag are stored on your device.</string>
     <string name="status_hint_disconnecting">Closing tunnel safely…</string>
     <string name="selected_server_label">Selected Location</string>
     <string name="change_server">Change</string>

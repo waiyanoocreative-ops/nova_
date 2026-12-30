@@ -17,6 +17,7 @@ import android.os.VibratorManager
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.PopupMenu
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
@@ -140,6 +141,10 @@ class HomeFragment : Fragment() {
             viewModel.dismissAnnouncement()
         }
 
+        binding.btnHomeMenu.setOnClickListener { anchor ->
+            showHomeMenu(anchor)
+        }
+
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.uiState.collect { state ->
@@ -147,6 +152,59 @@ class HomeFragment : Fragment() {
                 }
             }
         }
+    }
+
+    private fun showHomeMenu(anchor: View) {
+        val popup = PopupMenu(requireContext(), anchor)
+        popup.menu.add(0, 1, 0, R.string.menu_share)
+        popup.menu.add(0, 2, 1, R.string.menu_privacy)
+        popup.menu.add(0, 3, 2, R.string.menu_about)
+        popup.setOnMenuItemClickListener { item ->
+            val siteUrl = viewModel.uiState.value.appConfig.websiteUrl.trim().trimEnd('/')
+            when (item.itemId) {
+                1 -> {
+                    val text = if (siteUrl.isNotEmpty()) {
+                        getString(R.string.share_message_with_url, siteUrl)
+                    } else {
+                        getString(R.string.share_message_default)
+                    }
+                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_SUBJECT, getString(R.string.app_name))
+                        putExtra(Intent.EXTRA_TEXT, text)
+                    }
+                    startActivity(Intent.createChooser(shareIntent, getString(R.string.menu_share)))
+                    true
+                }
+                2 -> {
+                    MaterialAlertDialogBuilder(requireContext())
+                        .setTitle(R.string.privacy_dialog_title)
+                        .setMessage(R.string.privacy_dialog_body)
+                        .setPositiveButton("OK", null)
+                        .apply {
+                            if (siteUrl.isNotEmpty()) {
+                                setNeutralButton("Open Online") { _, _ ->
+                                    runCatching {
+                                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$siteUrl/privacy.html")))
+                                    }
+                                }
+                            }
+                        }
+                        .show()
+                    true
+                }
+                3 -> {
+                    MaterialAlertDialogBuilder(requireContext())
+                        .setTitle(R.string.app_name)
+                        .setMessage("NovaVPN v${BuildConfig.VERSION_NAME}\nFast. Private. Unlimited.")
+                        .setPositiveButton("OK", null)
+                        .show()
+                    true
+                }
+                else -> false
+            }
+        }
+        popup.show()
     }
 
     private fun startConnectFlow() {
