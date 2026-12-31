@@ -1,21 +1,21 @@
 {
   "schemaVersion": 2,
   "engine": "xray",
-  "updatedAt": "2026-12-31T03:23:29.290Z",
+  "updatedAt": "2026-12-31T11:25:28.386Z",
   "source": "github-public-xray-feeds",
-  "totalCandidates": 2672,
+  "totalCandidates": 2679,
   "count": 30,
   "summary": {
-    "ss": 13,
-    "vless": 13,
-    "trojan": 4
+    "ss": 14,
+    "vless": 14,
+    "trojan": 2
   },
   "servers": [
     {
-      "id": "ss-15.204.106.167-19999",
+      "id": "ss-216.106.178.169-19999",
       "name": "United States (SS)",
-      "hostName": "15.204.106.167",
-      "ip": "15.204.106.167",
+      "hostName": "216.106.178.169",
+      "ip": "216.106.178.169",
       "countryLong": "United States",
       "countryShort": "US",
       "protocol": "ss",
@@ -23,7 +23,7 @@
       "cipher": "aead",
       "legacyCipher": false,
       "score": 2200000,
-      "pingMs": 30,
+      "pingMs": 54,
       "speedMbps": 220,
       "sessions": 0,
       "uptimeMinutes": 0,
@@ -33,7 +33,7 @@
         "tag": "proxy",
         "protocol": "shadowsocks",
         "settings": {
-          "address": "15.204.106.167",
+          "address": "216.106.178.169",
           "port": 19999,
           "method": "aes-256-gcm",
           "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4="
@@ -52,9 +52,9 @@
       "port": 19999,
       "cipher": "aead",
       "legacyCipher": false,
-      "score": 2092000,
-      "pingMs": 124,
-      "speedMbps": 209.2,
+      "score": 2200000,
+      "pingMs": 54,
+      "speedMbps": 220,
       "sessions": 0,
       "uptimeMinutes": 0,
       "operator": "NovaVPN Xray",
@@ -82,9 +82,9 @@
       "port": 19999,
       "cipher": "aead",
       "legacyCipher": false,
-      "score": 1737000,
-      "pingMs": 203,
-      "speedMbps": 173.7,
+      "score": 1260000,
+      "pingMs": 309,
+      "speedMbps": 126,
       "sessions": 0,
       "uptimeMinutes": 0,
       "operator": "NovaVPN Xray",
@@ -102,19 +102,57 @@
       "ovpnBase64": ""
     },
     {
-      "id": "ss-141.164.54.56-19999",
+      "id": "vless-81.163.22.114-443-tls",
+      "name": "Russia (VLESS)",
+      "hostName": "81.163.22.114",
+      "ip": "81.163.22.114",
+      "countryLong": "Russia",
+      "countryShort": "RU",
+      "protocol": "vless",
+      "port": 443,
+      "cipher": "tls",
+      "legacyCipher": false,
+      "score": 1755000,
+      "pingMs": 421,
+      "speedMbps": 175.5,
+      "sessions": 0,
+      "uptimeMinutes": 0,
+      "operator": "NovaVPN Xray",
+      "pinned": false,
+      "xrayOutbound": {
+        "tag": "proxy",
+        "protocol": "vless",
+        "settings": {
+          "address": "81.163.22.114",
+          "port": 443,
+          "id": "00000000-0000-0001-0000-000000000000",
+          "encryption": "none"
+        },
+        "streamSettings": {
+          "network": "tcp",
+          "security": "tls",
+          "tlsSettings": {
+            "serverName": "oecxdhvdfbmwptoldi.fcloudservices.lat",
+            "fingerprint": "chrome"
+          }
+        }
+      },
+      "ovpnBase64": ""
+    },
+    {
+      "id": "ss-141.164.37.134-19999",
       "name": "South Korea (SS)",
-      "hostName": "141.164.54.56",
-      "ip": "141.164.54.56",
+      "hostName": "141.164.37.134",
+      "ip": "141.164.37.134",
       "countryLong": "South Korea",
       "countryShort": "KR",
       "protocol": "ss",
       "port": 19999,
       "cipher": "aead",
       "legacyCipher": false,
-      "score": 1224000,
-      "pingMs": 317,
-      "speedMbps": 122.4,
+      "score": 710000,
+      "pingMs": 431,
+      "speedMbps": 71,
       "sessions": 0,
       "uptimeMinutes": 0,
       "operator": "NovaVPN Xray",
@@ -123,7 +161,67 @@
         "tag": "proxy",
         "protocol": "shadowsocks",
         "settings": {
-          "address": "141.164.54.56",
+          "address": "141.164.37.134",
+          "port": 19999,
+          "method": "aes-256-gcm",
+          "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4="
+        }
+      },
+      "ovpnBase64": ""
+    },
+    {
+      "id": "ss-151.247.44.18-19999",
+      "name": "Hong Kong (SS)",
+      "hostName": "151.247.44.18",
+      "ip": "151.247.44.18",
+      "countryLong": "Hong Kong",
+      "countryShort": "HK",
+      "protocol": "ss",
+      "port": 19999,
+      "cipher": "aead",
+      "legacyCipher": false,
+      "score": 706000,
+      "pingMs": 432,
+      "speedMbps": 70.6,
+      "sessions": 0,
+      "uptimeMinutes": 0,
+      "operator": "NovaVPN Xray",
+      "pinned": false,
+      "xrayOutbound": {
+        "tag": "proxy",
+        "protocol": "shadowsocks",
+        "settings": {
+          "address": "151.247.44.18",
+          "port": 19999,
+          "method": "aes-256-gcm",
+          "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4="
+        }
+      },
+      "ovpnBase64": ""
+    },
+    {
+      "id": "ss-158.173.142.9-19999",
+      "name": "Singapore (SS)",
+      "hostName": "158.173.142.9",
+      "ip": "158.173.142.9",
+      "countryLong": "Singapore",
+      "countryShort": "SG",
+      "protocol": "ss",
+      "port": 19999,
+      "cipher": "aead",
+      "legacyCipher": false,
+      "score": 657000,
+      "pingMs": 443,
+      "speedMbps": 65.7,
+      "sessions": 0,
+      "uptimeMinutes": 0,
+      "operator": "NovaVPN Xray",
+      "pinned": false,
+      "xrayOutbound": {
+        "tag": "proxy",
+        "protocol": "shadowsocks",
+        "settings": {
+          "address": "158.173.142.9",
           "port": 19999,
           "method": "aes-256-gcm",
           "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4="
@@ -142,9 +240,9 @@
       "port": 19999,
       "cipher": "aead",
       "legacyCipher": false,
-      "score": 1210000,
-      "pingMs": 320,
-      "speedMbps": 121,
+      "score": 612000,
+      "pingMs": 453,
+      "speedMbps": 61.2,
       "sessions": 0,
       "uptimeMinutes": 0,
       "operator": "NovaVPN Xray",
@@ -172,9 +270,9 @@
       "port": 19999,
       "cipher": "aead",
       "legacyCipher": false,
-      "score": 1206000,
-      "pingMs": 321,
-      "speedMbps": 120.6,
+      "score": 598000,
+      "pingMs": 456,
+      "speedMbps": 59.8,
       "sessions": 0,
       "uptimeMinutes": 0,
       "operator": "NovaVPN Xray",
@@ -184,66 +282,6 @@
         "protocol": "shadowsocks",
         "settings": {
           "address": "87.229.48.9",
-          "port": 19999,
-          "method": "aes-256-gcm",
-          "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4="
-        }
-      },
-      "ovpnBase64": ""
-    },
-    {
-      "id": "ss-151.247.44.18-19999",
-      "name": "Hong Kong (SS)",
-      "hostName": "151.247.44.18",
-      "ip": "151.247.44.18",
-      "countryLong": "Hong Kong",
-      "countryShort": "HK",
-      "protocol": "ss",
-      "port": 19999,
-      "cipher": "aead",
-      "legacyCipher": false,
-      "score": 1197000,
-      "pingMs": 323,
-      "speedMbps": 119.7,
-      "sessions": 0,
-      "uptimeMinutes": 0,
-      "operator": "NovaVPN Xray",
-      "pinned": false,
-      "xrayOutbound": {
-        "tag": "proxy",
-        "protocol": "shadowsocks",
-        "settings": {
-          "address": "151.247.44.18",
-          "port": 19999,
-          "method": "aes-256-gcm",
-          "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4="
-        }
-      },
-      "ovpnBase64": ""
-    },
-    {
-      "id": "ss-91.124.168.9-19999",
-      "name": "Singapore (SS)",
-      "hostName": "91.124.168.9",
-      "ip": "91.124.168.9",
-      "countryLong": "Singapore",
-      "countryShort": "SG",
-      "protocol": "ss",
-      "port": 19999,
-      "cipher": "aead",
-      "legacyCipher": false,
-      "score": 1183000,
-      "pingMs": 326,
-      "speedMbps": 118.3,
-      "sessions": 0,
-      "uptimeMinutes": 0,
-      "operator": "NovaVPN Xray",
-      "pinned": false,
-      "xrayOutbound": {
-        "tag": "proxy",
-        "protocol": "shadowsocks",
-        "settings": {
-          "address": "91.124.168.9",
           "port": 19999,
           "method": "aes-256-gcm",
           "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4="
@@ -262,9 +300,9 @@
       "port": 52014,
       "cipher": "reality",
       "legacyCipher": false,
-      "score": 2976000,
-      "pingMs": 372,
-      "speedMbps": 297.6,
+      "score": 2252000,
+      "pingMs": 533,
+      "speedMbps": 225.2,
       "sessions": 0,
       "uptimeMinutes": 0,
       "operator": "NovaVPN Xray",
@@ -274,6 +312,48 @@
         "protocol": "vless",
         "settings": {
           "address": "136.176.200.7",
+          "port": 52014,
+          "id": "652c1a22-1b2a-42f0-8b01-16de5ca99da3",
+          "encryption": "none",
+          "flow": "xtls-rprx-vision"
+        },
+        "streamSettings": {
+          "network": "tcp",
+          "security": "reality",
+          "realitySettings": {
+            "serverName": "cloudflare.com",
+            "fingerprint": "chrome",
+            "publicKey": "JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s",
+            "shortId": "d4b7e8c1a9f2b3e5",
+            "spiderX": "/"
+          }
+        }
+      },
+      "ovpnBase64": ""
+    },
+    {
+      "id": "vless-164.37.216.16-52014-reality",
+      "name": "Cambodia (VLESS)",
+      "hostName": "164.37.216.16",
+      "ip": "164.37.216.16",
+      "countryLong": "Cambodia",
+      "countryShort": "KH",
+      "protocol": "vless",
+      "port": 52014,
+      "cipher": "reality",
+      "legacyCipher": false,
+      "score": 1626000,
+      "pingMs": 672,
+      "speedMbps": 162.6,
+      "sessions": 0,
+      "uptimeMinutes": 0,
+      "operator": "NovaVPN Xray",
+      "pinned": false,
+      "xrayOutbound": {
+        "tag": "proxy",
+        "protocol": "vless",
+        "settings": {
+          "address": "164.37.216.16",
           "port": 52014,
           "id": "652c1a22-1b2a-42f0-8b01-16de5ca99da3",
           "encryption": "none",
@@ -304,9 +384,9 @@
       "port": 52014,
       "cipher": "reality",
       "legacyCipher": false,
-      "score": 2513000,
-      "pingMs": 475,
-      "speedMbps": 251.3,
+      "score": 1595000,
+      "pingMs": 679,
+      "speedMbps": 159.5,
       "sessions": 0,
       "uptimeMinutes": 0,
       "operator": "NovaVPN Xray",
@@ -316,132 +396,6 @@
         "protocol": "vless",
         "settings": {
           "address": "155.117.141.7",
-          "port": 52014,
-          "id": "652c1a22-1b2a-42f0-8b01-16de5ca99da3",
-          "encryption": "none",
-          "flow": "xtls-rprx-vision"
-        },
-        "streamSettings": {
-          "network": "tcp",
-          "security": "reality",
-          "realitySettings": {
-            "serverName": "cloudflare.com",
-            "fingerprint": "random",
-            "publicKey": "JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s",
-            "shortId": "d4b7e8c1a9f2b3e5",
-            "spiderX": "/"
-          }
-        }
-      },
-      "ovpnBase64": ""
-    },
-    {
-      "id": "vless-82.110.49.16-52014-reality",
-      "name": "Thailand (VLESS)",
-      "hostName": "82.110.49.16",
-      "ip": "82.110.49.16",
-      "countryLong": "Thailand",
-      "countryShort": "TH",
-      "protocol": "vless",
-      "port": 52014,
-      "cipher": "reality",
-      "legacyCipher": false,
-      "score": 2504000,
-      "pingMs": 477,
-      "speedMbps": 250.4,
-      "sessions": 0,
-      "uptimeMinutes": 0,
-      "operator": "NovaVPN Xray",
-      "pinned": false,
-      "xrayOutbound": {
-        "tag": "proxy",
-        "protocol": "vless",
-        "settings": {
-          "address": "82.110.49.16",
-          "port": 52014,
-          "id": "652c1a22-1b2a-42f0-8b01-16de5ca99da3",
-          "encryption": "none",
-          "flow": "xtls-rprx-vision"
-        },
-        "streamSettings": {
-          "network": "tcp",
-          "security": "reality",
-          "realitySettings": {
-            "serverName": "cloudflare.com",
-            "fingerprint": "random",
-            "publicKey": "JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s",
-            "shortId": "d4b7e8c1a9f2b3e5",
-            "spiderX": "/"
-          }
-        }
-      },
-      "ovpnBase64": ""
-    },
-    {
-      "id": "vless-164.37.216.16-52014-reality",
-      "name": "Cambodia (VLESS)",
-      "hostName": "164.37.216.16",
-      "ip": "164.37.216.16",
-      "countryLong": "Cambodia",
-      "countryShort": "KH",
-      "protocol": "vless",
-      "port": 52014,
-      "cipher": "reality",
-      "legacyCipher": false,
-      "score": 2499000,
-      "pingMs": 478,
-      "speedMbps": 249.9,
-      "sessions": 0,
-      "uptimeMinutes": 0,
-      "operator": "NovaVPN Xray",
-      "pinned": false,
-      "xrayOutbound": {
-        "tag": "proxy",
-        "protocol": "vless",
-        "settings": {
-          "address": "164.37.216.16",
-          "port": 52014,
-          "id": "652c1a22-1b2a-42f0-8b01-16de5ca99da3",
-          "encryption": "none",
-          "flow": "xtls-rprx-vision"
-        },
-        "streamSettings": {
-          "network": "tcp",
-          "security": "reality",
-          "realitySettings": {
-            "serverName": "cloudflare.com",
-            "fingerprint": "chrome",
-            "publicKey": "JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s",
-            "shortId": "d4b7e8c1a9f2b3e5",
-            "spiderX": "/"
-          }
-        }
-      },
-      "ovpnBase64": ""
-    },
-    {
-      "id": "vless-95.134.118.16-52014-reality",
-      "name": "Sri Lanka (VLESS)",
-      "hostName": "95.134.118.16",
-      "ip": "95.134.118.16",
-      "countryLong": "Sri Lanka",
-      "countryShort": "LK",
-      "protocol": "vless",
-      "port": 52014,
-      "cipher": "reality",
-      "legacyCipher": false,
-      "score": 2490000,
-      "pingMs": 480,
-      "speedMbps": 249,
-      "sessions": 0,
-      "uptimeMinutes": 0,
-      "operator": "NovaVPN Xray",
-      "pinned": false,
-      "xrayOutbound": {
-        "tag": "proxy",
-        "protocol": "vless",
-        "settings": {
-          "address": "95.134.118.16",
           "port": 52014,
           "id": "652c1a22-1b2a-42f0-8b01-16de5ca99da3",
           "encryption": "none",
@@ -472,9 +426,9 @@
       "port": 52014,
       "cipher": "reality",
       "legacyCipher": false,
-      "score": 2486000,
-      "pingMs": 481,
-      "speedMbps": 248.6,
+      "score": 1590000,
+      "pingMs": 680,
+      "speedMbps": 159,
       "sessions": 0,
       "uptimeMinutes": 0,
       "operator": "NovaVPN Xray",
@@ -504,78 +458,84 @@
       "ovpnBase64": ""
     },
     {
-      "id": "trojan-eu1.px.enzonic.com-21402-tcp",
-      "name": "France (TROJAN)",
-      "hostName": "eu1.px.enzonic.com",
-      "ip": "eu1.px.enzonic.com",
-      "countryLong": "France",
-      "countryShort": "FR",
-      "protocol": "trojan",
-      "port": 21402,
-      "cipher": "tls",
+      "id": "vless-82.110.49.16-52014-reality",
+      "name": "Thailand (VLESS)",
+      "hostName": "82.110.49.16",
+      "ip": "82.110.49.16",
+      "countryLong": "Thailand",
+      "countryShort": "TH",
+      "protocol": "vless",
+      "port": 52014,
+      "cipher": "reality",
       "legacyCipher": false,
-      "score": 1319000,
-      "pingMs": 518,
-      "speedMbps": 131.9,
+      "score": 1576000,
+      "pingMs": 683,
+      "speedMbps": 157.6,
       "sessions": 0,
       "uptimeMinutes": 0,
       "operator": "NovaVPN Xray",
       "pinned": false,
       "xrayOutbound": {
         "tag": "proxy",
-        "protocol": "trojan",
+        "protocol": "vless",
         "settings": {
-          "address": "eu1.px.enzonic.com",
-          "port": 21402,
-          "password": "CiK7coMJSTGbfhRFYJGCDJQM"
+          "address": "82.110.49.16",
+          "port": 52014,
+          "id": "652c1a22-1b2a-42f0-8b01-16de5ca99da3",
+          "encryption": "none",
+          "flow": "xtls-rprx-vision"
         },
         "streamSettings": {
           "network": "tcp",
-          "security": "tls",
-          "tlsSettings": {
-            "serverName": "eu1.px.enzonic.com",
-            "fingerprint": "chrome"
+          "security": "reality",
+          "realitySettings": {
+            "serverName": "cloudflare.com",
+            "fingerprint": "random",
+            "publicKey": "JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s",
+            "shortId": "d4b7e8c1a9f2b3e5",
+            "spiderX": "/"
           }
         }
       },
       "ovpnBase64": ""
     },
     {
-      "id": "trojan-171.22.114.64-8443-ws",
-      "name": "Germany (TROJAN)",
-      "hostName": "171.22.114.64",
-      "ip": "171.22.114.64",
-      "countryLong": "Germany",
-      "countryShort": "DE",
-      "protocol": "trojan",
-      "port": 8443,
-      "cipher": "tls",
+      "id": "vless-95.134.118.16-52014-reality",
+      "name": "Sri Lanka (VLESS)",
+      "hostName": "95.134.118.16",
+      "ip": "95.134.118.16",
+      "countryLong": "Sri Lanka",
+      "countryShort": "LK",
+      "protocol": "vless",
+      "port": 52014,
+      "cipher": "reality",
       "legacyCipher": false,
-      "score": 847000,
-      "pingMs": 623,
-      "speedMbps": 84.7,
+      "score": 1554000,
+      "pingMs": 688,
+      "speedMbps": 155.4,
       "sessions": 0,
       "uptimeMinutes": 0,
       "operator": "NovaVPN Xray",
       "pinned": false,
       "xrayOutbound": {
         "tag": "proxy",
-        "protocol": "trojan",
+        "protocol": "vless",
         "settings": {
-          "address": "171.22.114.64",
-          "port": 8443,
-          "password": "0c075281-23c1-4e73-b52f-86e6991a537c"
+          "address": "95.134.118.16",
+          "port": 52014,
+          "id": "652c1a22-1b2a-42f0-8b01-16de5ca99da3",
+          "encryption": "none",
+          "flow": "xtls-rprx-vision"
         },
         "streamSettings": {
-          "network": "ws",
-          "security": "tls",
-          "tlsSettings": {
-            "serverName": "k5acb.jtpy.bwj.8g.edush.ccwu.cc",
-            "fingerprint": "chrome"
-          },
-          "wsSettings": {
-            "path": "/pg/li8571-f86256e9bb5299f2",
-            "host": "k5acb.jtpy.bwj.8g.edush.ccwu.cc"
+          "network": "tcp",
+          "security": "reality",
+          "realitySettings": {
+            "serverName": "cloudflare.com",
+            "fingerprint": "random",
+            "publicKey": "JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s",
+            "shortId": "d4b7e8c1a9f2b3e5",
+            "spiderX": "/"
           }
         }
       },
@@ -592,9 +552,9 @@
       "port": 59443,
       "cipher": "tls",
       "legacyCipher": false,
-      "score": 401000,
-      "pingMs": 722,
-      "speedMbps": 40.1,
+      "score": 150000,
+      "pingMs": 1898,
+      "speedMbps": 15,
       "sessions": 0,
       "uptimeMinutes": 0,
       "operator": "NovaVPN Xray",
@@ -605,7 +565,7 @@
         "settings": {
           "address": "tyy129.magiclampcloud.com",
           "port": 59443,
-          "password": "35d0b407d742f02e3aceaa9c28f60e15"
+          "password": "14bac0e43c849123ccb0fd0690f24316"
         },
         "streamSettings": {
           "network": "tcp",
@@ -619,55 +579,10 @@
       "ovpnBase64": ""
     },
     {
-      "id": "vless-cdn.dobrotogether.fun-443-tls",
-      "name": "Russia (VLESS)",
-      "hostName": "cdn.dobrotogether.fun",
-      "ip": "cdn.dobrotogether.fun",
-      "countryLong": "Russia",
-      "countryShort": "RU",
-      "protocol": "vless",
-      "port": 443,
-      "cipher": "tls",
-      "legacyCipher": false,
-      "score": 150000,
-      "pingMs": 842,
-      "speedMbps": 15,
-      "sessions": 0,
-      "uptimeMinutes": 0,
-      "operator": "NovaVPN Xray",
-      "pinned": false,
-      "xrayOutbound": {
-        "tag": "proxy",
-        "protocol": "vless",
-        "settings": {
-          "address": "cdn.dobrotogether.fun",
-          "port": 443,
-          "id": "00000000-0000-0001-0000-000000000000",
-          "encryption": "none"
-        },
-        "streamSettings": {
-          "network": "ws",
-          "security": "tls",
-          "tlsSettings": {
-            "serverName": "cdn.dobrotogether.fun",
-            "fingerprint": "chrome",
-            "alpn": [
-              "http/1.1"
-            ]
-          },
-          "wsSettings": {
-            "path": "/session-ws",
-            "host": "cdn.dobrotogether.fun"
-          }
-        }
-      },
-      "ovpnBase64": ""
-    },
-    {
-      "id": "ss-167.88.61.111-19999",
+      "id": "ss-162.251.60.30-19999",
       "name": "United States (SS)",
-      "hostName": "167.88.61.111",
-      "ip": "167.88.61.111",
+      "hostName": "162.251.60.30",
+      "ip": "162.251.60.30",
       "countryLong": "United States",
       "countryShort": "US",
       "protocol": "ss",
@@ -675,7 +590,7 @@
       "cipher": "aead",
       "legacyCipher": false,
       "score": 2200000,
-      "pingMs": 55,
+      "pingMs": 54,
       "speedMbps": 220,
       "sessions": 0,
       "uptimeMinutes": 0,
@@ -685,7 +600,7 @@
         "tag": "proxy",
         "protocol": "shadowsocks",
         "settings": {
-          "address": "167.88.61.111",
+          "address": "162.251.60.30",
           "port": 19999,
           "method": "aes-256-gcm",
           "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4="
@@ -704,9 +619,9 @@
       "port": 443,
       "cipher": "tls",
       "legacyCipher": false,
-      "score": 2363000,
-      "pingMs": 286,
-      "speedMbps": 236.3,
+      "score": 3191000,
+      "pingMs": 102,
+      "speedMbps": 319.1,
       "sessions": 0,
       "uptimeMinutes": 0,
       "operator": "NovaVPN Xray",
@@ -749,9 +664,9 @@
       "port": 19999,
       "cipher": "aead",
       "legacyCipher": false,
-      "score": 1552000,
-      "pingMs": 244,
-      "speedMbps": 155.2,
+      "score": 1143000,
+      "pingMs": 335,
+      "speedMbps": 114.3,
       "sessions": 0,
       "uptimeMinutes": 0,
       "operator": "NovaVPN Xray",
@@ -769,49 +684,19 @@
       "ovpnBase64": ""
     },
     {
-      "id": "ss-141.164.37.134-19999",
-      "name": "South Korea (SS)",
-      "hostName": "141.164.37.134",
-      "ip": "141.164.37.134",
-      "countryLong": "South Korea",
-      "countryShort": "KR",
-      "protocol": "ss",
-      "port": 19999,
-      "cipher": "aead",
-      "legacyCipher": false,
-      "score": 1215000,
-      "pingMs": 319,
-      "speedMbps": 121.5,
-      "sessions": 0,
-      "uptimeMinutes": 0,
-      "operator": "NovaVPN Xray",
-      "pinned": false,
-      "xrayOutbound": {
-        "tag": "proxy",
-        "protocol": "shadowsocks",
-        "settings": {
-          "address": "141.164.37.134",
-          "port": 19999,
-          "method": "aes-256-gcm",
-          "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4="
-        }
-      },
-      "ovpnBase64": ""
-    },
-    {
-      "id": "vless-217.119.143.18-52014-reality",
-      "name": "Philippines (VLESS)",
-      "hostName": "217.119.143.18",
-      "ip": "217.119.143.18",
-      "countryLong": "Philippines",
-      "countryShort": "PH",
+      "id": "vless-cdn.playremote.stream-443-tls",
+      "name": "Russia (VLESS)",
+      "hostName": "cdn.playremote.stream",
+      "ip": "cdn.playremote.stream",
+      "countryLong": "Russia",
+      "countryShort": "RU",
       "protocol": "vless",
-      "port": 52014,
-      "cipher": "reality",
+      "port": 443,
+      "cipher": "tls",
       "legacyCipher": false,
-      "score": 2481000,
-      "pingMs": 482,
-      "speedMbps": 248.1,
+      "score": 617000,
+      "pingMs": 674,
+      "speedMbps": 61.7,
       "sessions": 0,
       "uptimeMinutes": 0,
       "operator": "NovaVPN Xray",
@@ -820,7 +705,142 @@
         "tag": "proxy",
         "protocol": "vless",
         "settings": {
-          "address": "217.119.143.18",
+          "address": "cdn.playremote.stream",
+          "port": 443,
+          "id": "00000000-0000-0001-0000-000000000000",
+          "encryption": "none"
+        },
+        "streamSettings": {
+          "network": "ws",
+          "security": "tls",
+          "tlsSettings": {
+            "serverName": "cdn.playremote.stream",
+            "fingerprint": "chrome",
+            "alpn": [
+              "http/1.1"
+            ]
+          },
+          "wsSettings": {
+            "path": "/session-ws",
+            "host": "cdn.playremote.stream"
+          }
+        }
+      },
+      "ovpnBase64": ""
+    },
+    {
+      "id": "ss-141.164.54.56-19999",
+      "name": "South Korea (SS)",
+      "hostName": "141.164.54.56",
+      "ip": "141.164.54.56",
+      "countryLong": "South Korea",
+      "countryShort": "KR",
+      "protocol": "ss",
+      "port": 19999,
+      "cipher": "aead",
+      "legacyCipher": false,
+      "score": 688000,
+      "pingMs": 436,
+      "speedMbps": 68.8,
+      "sessions": 0,
+      "uptimeMinutes": 0,
+      "operator": "NovaVPN Xray",
+      "pinned": false,
+      "xrayOutbound": {
+        "tag": "proxy",
+        "protocol": "shadowsocks",
+        "settings": {
+          "address": "141.164.54.56",
+          "port": 19999,
+          "method": "aes-256-gcm",
+          "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4="
+        }
+      },
+      "ovpnBase64": ""
+    },
+    {
+      "id": "ss-87.83.171.18-19999",
+      "name": "Hong Kong (SS)",
+      "hostName": "87.83.171.18",
+      "ip": "87.83.171.18",
+      "countryLong": "Hong Kong",
+      "countryShort": "HK",
+      "protocol": "ss",
+      "port": 19999,
+      "cipher": "aead",
+      "legacyCipher": false,
+      "score": 477000,
+      "pingMs": 483,
+      "speedMbps": 47.7,
+      "sessions": 0,
+      "uptimeMinutes": 0,
+      "operator": "NovaVPN Xray",
+      "pinned": false,
+      "xrayOutbound": {
+        "tag": "proxy",
+        "protocol": "shadowsocks",
+        "settings": {
+          "address": "87.83.171.18",
+          "port": 19999,
+          "method": "aes-256-gcm",
+          "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4="
+        }
+      },
+      "ovpnBase64": ""
+    },
+    {
+      "id": "ss-91.124.168.18-19999",
+      "name": "Singapore (SS)",
+      "hostName": "91.124.168.18",
+      "ip": "91.124.168.18",
+      "countryLong": "Singapore",
+      "countryShort": "SG",
+      "protocol": "ss",
+      "port": 19999,
+      "cipher": "aead",
+      "legacyCipher": false,
+      "score": 652000,
+      "pingMs": 444,
+      "speedMbps": 65.2,
+      "sessions": 0,
+      "uptimeMinutes": 0,
+      "operator": "NovaVPN Xray",
+      "pinned": false,
+      "xrayOutbound": {
+        "tag": "proxy",
+        "protocol": "shadowsocks",
+        "settings": {
+          "address": "91.124.168.18",
+          "port": 19999,
+          "method": "aes-256-gcm",
+          "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4="
+        }
+      },
+      "ovpnBase64": ""
+    },
+    {
+      "id": "vless-217.119.143.9-52014-reality",
+      "name": "Philippines (VLESS)",
+      "hostName": "217.119.143.9",
+      "ip": "217.119.143.9",
+      "countryLong": "Philippines",
+      "countryShort": "PH",
+      "protocol": "vless",
+      "port": 52014,
+      "cipher": "reality",
+      "legacyCipher": false,
+      "score": 1640000,
+      "pingMs": 669,
+      "speedMbps": 164,
+      "sessions": 0,
+      "uptimeMinutes": 0,
+      "operator": "NovaVPN Xray",
+      "pinned": false,
+      "xrayOutbound": {
+        "tag": "proxy",
+        "protocol": "vless",
+        "settings": {
+          "address": "217.119.143.9",
           "port": 52014,
           "id": "652c1a22-1b2a-42f0-8b01-16de5ca99da3",
           "encryption": "none",
@@ -851,9 +871,9 @@
       "port": 52014,
       "cipher": "reality",
       "legacyCipher": false,
-      "score": 2477000,
-      "pingMs": 483,
-      "speedMbps": 247.7,
+      "score": 1626000,
+      "pingMs": 672,
+      "speedMbps": 162.6,
       "sessions": 0,
       "uptimeMinutes": 0,
       "operator": "NovaVPN Xray",
@@ -863,108 +883,6 @@
         "protocol": "vless",
         "settings": {
           "address": "87.229.48.7",
-          "port": 52014,
-          "id": "652c1a22-1b2a-42f0-8b01-16de5ca99da3",
-          "encryption": "none",
-          "flow": "xtls-rprx-vision"
-        },
-        "streamSettings": {
-          "network": "tcp",
-          "security": "reality",
-          "realitySettings": {
-            "serverName": "cloudflare.com",
-            "fingerprint": "firefox",
-            "publicKey": "JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s",
-            "shortId": "d4b7e8c1a9f2b3e5",
-            "spiderX": "/"
-          }
-        }
-      },
-      "ovpnBase64": ""
-    },
-    {
-      "id": "ss-87.83.171.18-19999",
-      "name": "Hong Kong (SS)",
-      "hostName": "87.83.171.18",
-      "ip": "87.83.171.18",
-      "countryLong": "Hong Kong",
-      "countryShort": "HK",
-      "protocol": "ss",
-      "port": 19999,
-      "cipher": "aead",
-      "legacyCipher": false,
-      "score": 1102000,
-      "pingMs": 344,
-      "speedMbps": 110.2,
-      "sessions": 0,
-      "uptimeMinutes": 0,
-      "operator": "NovaVPN Xray",
-      "pinned": false,
-      "xrayOutbound": {
-        "tag": "proxy",
-        "protocol": "shadowsocks",
-        "settings": {
-          "address": "87.83.171.18",
-          "port": 19999,
-          "method": "aes-256-gcm",
-          "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4="
-        }
-      },
-      "ovpnBase64": ""
-    },
-    {
-      "id": "ss-91.124.168.18-19999",
-      "name": "Singapore (SS)",
-      "hostName": "91.124.168.18",
-      "ip": "91.124.168.18",
-      "countryLong": "Singapore",
-      "countryShort": "SG",
-      "protocol": "ss",
-      "port": 19999,
-      "cipher": "aead",
-      "legacyCipher": false,
-      "score": 1183000,
-      "pingMs": 326,
-      "speedMbps": 118.3,
-      "sessions": 0,
-      "uptimeMinutes": 0,
-      "operator": "NovaVPN Xray",
-      "pinned": false,
-      "xrayOutbound": {
-        "tag": "proxy",
-        "protocol": "shadowsocks",
-        "settings": {
-          "address": "91.124.168.18",
-          "port": 19999,
-          "method": "aes-256-gcm",
-          "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4="
-        }
-      },
-      "ovpnBase64": ""
-    },
-    {
-      "id": "vless-155.117.141.16-52014-reality",
-      "name": "India (VLESS)",
-      "hostName": "155.117.141.16",
-      "ip": "155.117.141.16",
-      "countryLong": "India",
-      "countryShort": "IN",
-      "protocol": "vless",
-      "port": 52014,
-      "cipher": "reality",
-      "legacyCipher": false,
-      "score": 2490000,
-      "pingMs": 480,
-      "speedMbps": 249,
-      "sessions": 0,
-      "uptimeMinutes": 0,
-      "operator": "NovaVPN Xray",
-      "pinned": false,
-      "xrayOutbound": {
-        "tag": "proxy",
-        "protocol": "vless",
-        "settings": {
-          "address": "155.117.141.16",
           "port": 52014,
           "id": "652c1a22-1b2a-42f0-8b01-16de5ca99da3",
           "encryption": "none",
@@ -995,9 +913,9 @@
       "port": 52014,
       "cipher": "reality",
       "legacyCipher": false,
-      "score": 2495000,
-      "pingMs": 479,
-      "speedMbps": 249.5,
+      "score": 1527000,
+      "pingMs": 694,
+      "speedMbps": 152.7,
       "sessions": 0,
       "uptimeMinutes": 0,
       "operator": "NovaVPN Xray",
@@ -1027,19 +945,19 @@
       "ovpnBase64": ""
     },
     {
-      "id": "vless-95.134.118.7-52014-reality",
-      "name": "Sri Lanka (VLESS)",
-      "hostName": "95.134.118.7",
-      "ip": "95.134.118.7",
-      "countryLong": "Sri Lanka",
-      "countryShort": "LK",
+      "id": "vless-155.117.141.16-52014-reality",
+      "name": "India (VLESS)",
+      "hostName": "155.117.141.16",
+      "ip": "155.117.141.16",
+      "countryLong": "India",
+      "countryShort": "IN",
       "protocol": "vless",
       "port": 52014,
       "cipher": "reality",
       "legacyCipher": false,
-      "score": 2472000,
-      "pingMs": 484,
-      "speedMbps": 247.2,
+      "score": 1581000,
+      "pingMs": 682,
+      "speedMbps": 158.1,
       "sessions": 0,
       "uptimeMinutes": 0,
       "operator": "NovaVPN Xray",
@@ -1048,7 +966,7 @@
         "tag": "proxy",
         "protocol": "vless",
         "settings": {
-          "address": "95.134.118.7",
+          "address": "155.117.141.16",
           "port": 52014,
           "id": "652c1a22-1b2a-42f0-8b01-16de5ca99da3",
           "encryption": "none",
@@ -1059,7 +977,7 @@
           "security": "reality",
           "realitySettings": {
             "serverName": "cloudflare.com",
-            "fingerprint": "random",
+            "fingerprint": "firefox",
             "publicKey": "JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s",
             "shortId": "d4b7e8c1a9f2b3e5",
             "spiderX": "/"
@@ -1069,19 +987,19 @@
       "ovpnBase64": ""
     },
     {
-      "id": "trojan-178.105.105.182-8443-ws",
-      "name": "Germany (TROJAN)",
-      "hostName": "178.105.105.182",
-      "ip": "178.105.105.182",
-      "countryLong": "Germany",
-      "countryShort": "DE",
+      "id": "trojan-ja304.magiclampcloud.cn-59443-tcp",
+      "name": "China (TROJAN)",
+      "hostName": "ja304.magiclampcloud.cn",
+      "ip": "ja304.magiclampcloud.cn",
+      "countryLong": "China",
+      "countryShort": "CN",
       "protocol": "trojan",
-      "port": 8443,
+      "port": 59443,
       "cipher": "tls",
       "legacyCipher": false,
-      "score": 581000,
-      "pingMs": 682,
-      "speedMbps": 58.1,
+      "score": 150000,
+      "pingMs": 3493,
+      "speedMbps": 15,
       "sessions": 0,
       "uptimeMinutes": 0,
       "operator": "NovaVPN Xray",
@@ -1090,20 +1008,88 @@
         "tag": "proxy",
         "protocol": "trojan",
         "settings": {
-          "address": "178.105.105.182",
-          "port": 8443,
-          "password": "0c075281-23c1-4e73-b52f-86e6991a537c"
+          "address": "ja304.magiclampcloud.cn",
+          "port": 59443,
+          "password": "06cf12a7fab279375e55e2f0cfdef381"
+        },
+        "streamSettings": {
+          "network": "tcp",
+          "security": "tls",
+          "tlsSettings": {
+            "serverName": "ja304.magiclampcloud.cn",
+            "fingerprint": "chrome"
+          }
+        }
+      },
+      "ovpnBase64": ""
+    },
+    {
+      "id": "ss-38.64.138.121-19999",
+      "name": "United States (SS)",
+      "hostName": "38.64.138.121",
+      "ip": "38.64.138.121",
+      "countryLong": "United States",
+      "countryShort": "US",
+      "protocol": "ss",
+      "port": 19999,
+      "cipher": "aead",
+      "legacyCipher": false,
+      "score": 2200000,
+      "pingMs": 54,
+      "speedMbps": 220,
+      "sessions": 0,
+      "uptimeMinutes": 0,
+      "operator": "NovaVPN Xray",
+      "pinned": false,
+      "xrayOutbound": {
+        "tag": "proxy",
+        "protocol": "shadowsocks",
+        "settings": {
+          "address": "38.64.138.121",
+          "port": 19999,
+          "method": "aes-256-gcm",
+          "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4="
+        }
+      },
+      "ovpnBase64": ""
+    },
+    {
+      "id": "vless-188.114.96.3-443-tls",
+      "name": "Canada (VLESS)",
+      "hostName": "188.114.96.3",
+      "ip": "188.114.96.3",
+      "countryLong": "Canada",
+      "countryShort": "CA",
+      "protocol": "vless",
+      "port": 443,
+      "cipher": "tls",
+      "legacyCipher": false,
+      "score": 150000,
+      "pingMs": 3259,
+      "speedMbps": 15,
+      "sessions": 0,
+      "uptimeMinutes": 0,
+      "operator": "NovaVPN Xray",
+      "pinned": false,
+      "xrayOutbound": {
+        "tag": "proxy",
+        "protocol": "vless",
+        "settings": {
+          "address": "188.114.96.3",
+          "port": 443,
+          "id": "4e4f1f70-5e56-4a76-bb9d-db087f4690c4",
+          "encryption": "none"
         },
         "streamSettings": {
           "network": "ws",
           "security": "tls",
           "tlsSettings": {
-            "serverName": "k5acb.jtpy.bwj.8g.edush.ccwu.cc",
+            "serverName": "jp3.yohototo.top",
             "fingerprint": "chrome"
           },
           "wsSettings": {
-            "path": "/pg/li8571-f86256e9bb5299f2",
-            "host": "k5acb.jtpy.bwj.8g.edush.ccwu.cc"
+            "path": "/tyxyws",
+            "host": "jp3.yohototo.top"
           }
         }
       },
